@@ -1,0 +1,13 @@
+<view class="container">
+  <view class="muted" style="margin-bottom:16rpx">菜单</view>
+  <view wx:if="{{products.length === 0}}" class="empty">暂无商品</view>
+  <view class="card" wx:for="{{products}}" wx:key="id">
+    <view class="row">
+      <view>
+        <view>{{item.name}}</view>
+        <view class="muted">{{item.description || ''}}</view>
+      </view>
+      <view class="price">¥{{item.base_price}}</view>
+    </view>
+  </view>
+</view>

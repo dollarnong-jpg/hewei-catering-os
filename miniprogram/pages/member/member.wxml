@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="card row">
+    <view>
+      <view style="font-size:32rpx;font-weight:600">{{userInfo.nickname || userInfo.username}}</view>
+      <view class="muted">{{userInfo.phone || ''}}</view>
+    </view>
+  </view>
+  <view class="card menu" bindtap="go" data-url="/pages/ops/ops">巡检任务 →</view>
+  <view class="card menu" bindtap="go" data-url="/pages/report/report">经营报表 →</view>
+</view>

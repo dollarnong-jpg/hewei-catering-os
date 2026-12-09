@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/login/login",
+    "pages/order/order",
+    "pages/member/member",
+    "pages/ops/ops",
+    "pages/report/report"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#ffb400",
+    "navigationBarTitleText": "餐饮云",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f6f8"
+  },
+  "tabBar": {
+    "color": "#888",
+    "selectedColor": "#ff8a00",
+    "backgroundColor": "#fff",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "点餐" },
+      { "pagePath": "pages/order/order", "text": "订单" },
+      { "pagePath": "pages/member/member", "text": "我的" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}

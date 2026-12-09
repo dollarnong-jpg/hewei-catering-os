@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Env
+.env
+.env.local
+backend/.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+node_modules
+dist/
+miniprogram/node_modules/
+
+# Logs
+*.log
+
+# Local previews and generated inspection artifacts
+admin-web/*.cjs
+admin-web/*-preview.png
+outputs/*.png
+outputs/*.inspect.ndjson
+test-artifact.mjs
+scripts/inspect_cells.mjs
+scripts/inspect_format.mjs

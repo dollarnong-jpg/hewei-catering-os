@@ -1,0 +1,14 @@
+<view class="container">
+  <view class="card">
+    <view class="row"><text>销售额</text><text class="price">¥{{snapshot.sales_amount || 0}}</text></view>
+    <view class="row" style="margin-top:16rpx"><text>结算收益</text><text class="price">¥{{snapshot.settlement_profit || 0}}</text></view>
+    <view class="row" style="margin-top:16rpx"><text>结算收益率</text><text>{{snapshot.settlement_rate || 0}}%</text></view>
+    <view class="row" style="margin-top:16rpx"><text>单位时间附加值</text><text>¥{{snapshot.value_per_hour || 0}}</text></view>
+  </view>
+  <view class="card" wx:for="{{lines}}" wx:key="id">
+    <view class="row">
+      <view>{{item.name}}</view>
+      <view>¥{{item.actual_amount}}</view>
+    </view>
+  </view>
+</view>

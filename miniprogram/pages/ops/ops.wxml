@@ -1,0 +1,10 @@
+<view class="container">
+  <view wx:if="{{tasks.length === 0}}" class="empty">暂无巡检任务</view>
+  <view class="card" wx:for="{{tasks}}" wx:key="id">
+    <view class="row">
+      <view>任务 #{{item.id}}</view>
+      <view class="muted">{{item.status}}</view>
+    </view>
+    <view class="btn-primary" style="margin-top:20rpx" data-id="{{item.id}}" bindtap="onDone">签收完成</view>
+  </view>
+</view>

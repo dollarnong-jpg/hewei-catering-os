@@ -1,0 +1,66 @@
+{
+  "name": "Catering OS / 禾味餐饮",
+  "version": "1.0.0",
+  "mode": "light",
+  "color": {
+    "canvas": "#F4F5F0",
+    "surface": "#FFFFFF",
+    "surfaceSoft": "#F8F9F5",
+    "ink": "#17211B",
+    "inkSecondary": "#37423B",
+    "muted": "#727A74",
+    "border": "#E3E7DF",
+    "brand": "#17352A",
+    "brandHover": "#204634",
+    "brandSoft": "#EAF2EC",
+    "accent": "#D7F58A",
+    "warning": "#EF8B50",
+    "danger": "#D85E5E",
+    "info": "#5C75E8"
+  },
+  "typography": {
+    "fontSans": "PingFang SC",
+    "fontNumber": "SF Pro Display",
+    "pageTitle": { "size": 32, "weight": 700, "lineHeight": 1.15 },
+    "sectionTitle": { "size": 20, "weight": 650, "lineHeight": 1.35 },
+    "cardTitle": { "size": 14, "weight": 700, "lineHeight": 1.4 },
+    "body": { "size": 12, "weight": 400, "lineHeight": 1.7 },
+    "caption": { "size": 10, "weight": 500, "lineHeight": 1.5 },
+    "metric": { "size": 30, "weight": 650, "lineHeight": 1.0 }
+  },
+  "spacing": {
+    "2": 2,
+    "4": 4,
+    "8": 8,
+    "12": 12,
+    "16": 16,
+    "20": 20,
+    "24": 24,
+    "32": 32,
+    "48": 48
+  },
+  "radius": {
+    "sm": 10,
+    "md": 16,
+    "lg": 22,
+    "xl": 28,
+    "pill": 999
+  },
+  "layout": {
+    "sidebarWidth": 244,
+    "topbarHeight": 76,
+    "contentMaxWidth": 1560,
+    "contentPaddingDesktop": 32,
+    "contentPaddingMobile": 18,
+    "kpiColumnsDesktop": 4,
+    "kpiColumnsTablet": 2,
+    "kpiColumnsMobile": 1
+  },
+  "components": {
+    "sidebar": { "background": "#17352A", "activeBackground": "#D7F58A", "activeText": "#10271E" },
+    "card": { "background": "#FFFFFF", "border": "#E3E7DF", "shadow": "0 1px 2px rgba(17,33,24,.04), 0 8px 24px rgba(17,33,24,.035)" },
+    "button": { "height": 38, "radius": 10 },
+    "table": { "headerBackground": "#F8F9F5", "rowBorder": "#EDF0E9" },
+    "tag": { "radius": 6, "fontSize": 9, "fontWeight": 650 }
+  }
+}
