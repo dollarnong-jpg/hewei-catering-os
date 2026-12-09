@@ -1,5 +1,7 @@
 # CateringCloud 餐饮一体化 SaaS 平台
 
+[![在线演示](https://img.shields.io/badge/在线演示-禾味餐饮_Catering_OS-17352A?style=for-the-badge)](https://dollarnong-jpg.github.io/hewei-catering-os/)
+
 ## 可运行的运营后台
 
 本项目已补充一套可直接演示的 Web 管理后台：
