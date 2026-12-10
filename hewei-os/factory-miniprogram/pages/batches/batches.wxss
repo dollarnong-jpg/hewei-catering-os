@@ -1,0 +1,36 @@
+.banner {
+  background: #fdf3e3;
+  color: #a56a0b;
+  border-radius: 20rpx;
+  padding: 18rpx 24rpx;
+  font-size: 23rpx;
+  margin-bottom: 16rpx;
+}
+
+.banner.warn {
+  background: #fbeae8;
+  color: var(--danger);
+}
+
+.av.urgent {
+  background: #fbeae8;
+  color: var(--danger);
+}
+
+.item .right {
+  text-align: right;
+}
+
+.qty {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

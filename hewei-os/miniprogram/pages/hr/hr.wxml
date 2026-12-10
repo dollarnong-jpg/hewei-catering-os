@@ -1,0 +1,46 @@
+<nav-bar title="人事异动" right-text="12 月" bind:right="onMonth" />
+
+<view class="page pg">
+  <view class="stats">
+    <view class="stat {{item.alert ? 'alert' : ''}}" wx:for="{{stats}}" wx:key="label">
+      <text class="l">{{item.label}}</text>
+      <view class="n">{{item.value}}<text class="u">{{item.unit}}</text></view>
+    </view>
+  </view>
+
+  <view class="card-title">待处理</view>
+  <view class="list">
+    <view class="item" wx:for="{{pending}}" wx:key="title" data-title="{{item.title}}" bindtap="onItem">
+      <view class="av">{{item.av}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.sub}}</text>
+      </view>
+      <text class="tag {{item.tagType}}">{{item.tag}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">本月异动</view>
+  <view class="list">
+    <view class="item" wx:for="{{changes}}" wx:key="title">
+      <view class="av">{{item.av}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.sub}}</text>
+      </view>
+      <text class="tag {{item.tagType}}">{{item.tag}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">本月生日 / 周年</view>
+  <view class="list">
+    <view class="item" wx:for="{{care}}" wx:key="title">
+      <view class="av">{{item.av}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.sub}}</text>
+      </view>
+      <text class="tag">{{item.tag}}</text>
+    </view>
+  </view>
+</view>

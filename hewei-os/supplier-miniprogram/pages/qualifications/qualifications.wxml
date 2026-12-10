@@ -1,0 +1,22 @@
+<nav-bar title="资质与证照" right-text="上传" bind:right="onUpload" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="name"
+          data-name="{{item.name}}" data-status="{{item.status}}" data-expire="{{item.expire}}"
+          bindtap="onItem">
+      <view class="av">证</view>
+      <view class="x">
+        <text class="t">{{item.name}}</text>
+        <text class="s">有效期至 {{item.expire || '未填写'}}</text>
+      </view>
+      <text class="tag {{item.status === '有效' ? 'ok' : 'warn'}}">{{item.status}}</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">还没有上传资质</view>
+
+  <view class="tips">
+    资质到期前 30 天会提醒；过期后接单会被暂停，补传后自动恢复。
+  </view>
+</view>

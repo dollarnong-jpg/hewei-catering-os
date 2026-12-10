@@ -1,0 +1,38 @@
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.stat {
+  width: calc(50% - 9rpx);
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 18rpx;
+}
+
+.stat .l {
+  font-size: 21rpx;
+  color: var(--muted);
+}
+
+.stat .n {
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-top: 4rpx;
+}
+
+.stat .u {
+  font-size: 20rpx;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 6rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

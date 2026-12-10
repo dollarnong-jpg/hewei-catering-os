@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上线检查清单</title>
+<style>
+:root{
+  --bg:#f7f6f3; --paper:#fff; --ink:#1c1c1e; --muted:#6b6b70;
+  --line:#e6e3dc; --accent:#b4442b; --accent-soft:#f6ece7; --head:#2a2a2e;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;
+  font-size:15.5px;line-height:1.85;letter-spacing:.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:48px 28px 96px}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:56px 64px 72px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 12px 40px -24px rgba(0,0,0,.18)}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px;color:var(--head);letter-spacing:-.01em;font-weight:700}
+h1+p{margin:2px 0 30px;font-size:16.5px;color:var(--muted);letter-spacing:.02em}
+h1+p strong{color:var(--muted);font-weight:500}
+h2{font-size:22px;margin:52px 0 16px;padding-top:20px;border-top:1px solid var(--line);
+  color:var(--head);font-weight:700;letter-spacing:-.01em}
+h3{font-size:17.5px;margin:34px 0 12px;color:var(--head);font-weight:700}
+h4{font-size:15.5px;margin:24px 0 8px;color:var(--head);font-weight:700}
+p{margin:0 0 14px}
+strong{color:var(--head);font-weight:600}
+hr{border:0;border-top:1px dashed var(--line);margin:36px 0}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--accent-soft);
+  border-left:3px solid var(--accent);border-radius:0 8px 8px 0;color:#5b3a30;font-size:14.5px}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.88em;
+  background:#f2f1ee;padding:1.5px 5px;border-radius:4px;color:#8a3b26}
+pre.ascii{background:#1e1e22;color:#e8e6e1;padding:18px 20px;border-radius:10px;
+  overflow-x:auto;line-height:1.55;font-size:12.8px;margin:18px 0}
+pre.ascii code{background:none;color:inherit;padding:0;font-size:inherit}
+ul,ol{margin:8px 0 16px;padding-left:1.5em}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+.tw{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.6px;line-height:1.65;background:#fff}
+thead th{background:#faf9f6;color:var(--head);font-weight:600;text-align:left;
+  padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:10px 13px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:#fcfbf9}
+tbody tr:hover{background:var(--accent-soft)}
+.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 22px;
+  margin:0 0 32px}
+.toc[open]{padding:18px 26px 22px}
+.toc summary{cursor:pointer;font-size:13px;letter-spacing:.06em;color:var(--muted);
+  list-style:none;padding:4px 0;user-select:none}
+.toc summary::-webkit-details-marker{display:none}
+.toc summary::before{content:"▸ ";color:var(--accent)}
+.toc[open] summary::before{content:"▾ "}
+.toc summary:hover{color:var(--accent)}
+.toc ol{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px;
+  columns:2;column-gap:40px}
+.toc li{margin:3px 0;break-inside:avoid}
+.toc li.l3{padding-left:14px;color:var(--muted)}
+.toc a{color:#3a3a3e;text-decoration:none;border-bottom:1px solid transparent}
+.toc a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.toc li.l2>a{font-weight:600;color:var(--head)}
+@media (max-width:760px){ .toc ol{columns:1} }
+.meta{font-size:13px;color:var(--muted);margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+@media print{
+  body{background:#fff;font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  .paper{border:0;box-shadow:none;padding:0}
+  .toc{display:none}
+  h2{page-break-after:avoid}
+  .tw,pre.ascii,table{page-break-inside:avoid}
+  table{font-size:9pt}
+}
+@media (max-width:760px){
+  .wrap{padding:16px 10px 60px}
+  .paper{padding:28px 18px 48px;border-radius:10px}
+  .toc{columns:1}
+  h1{font-size:23px}
+  h2{font-size:19px}
+  body{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<details class="toc"><summary>目录 · 11 章 / 10 小节（点击展开）</summary><ol>
+<li class="l2"><a href="#h2-4">0. 怎么用</a></li>
+<li class="l2"><a href="#h2-7">1. 上线前要定的事</a></li>
+<li class="l2"><a href="#h2-11">2. 环境变量</a></li>
+<li class="l3"><a href="#h3-13">必填</a></li>
+<li class="l3"><a href="#h3-15">生产建议</a></li>
+<li class="l2"><a href="#h2-18">3. 部署</a></li>
+<li class="l3"><a href="#h3-19">3.1 Docker（推荐）</a></li>
+<li class="l3"><a href="#h3-24">3.2 裸机（无 Docker）</a></li>
+<li class="l3"><a href="#h3-27">3.3 反向代理</a></li>
+<li class="l2"><a href="#h2-32">4. 小程序侧配置</a></li>
+<li class="l2"><a href="#h2-38">5. 数据与账号</a></li>
+<li class="l2"><a href="#h2-43">6. 监控与日志</a></li>
+<li class="l3"><a href="#h3-44">6.1 访问日志</a></li>
+<li class="l3"><a href="#h3-48">6.2 健康检查</a></li>
+<li class="l3"><a href="#h3-51">6.3 告警阈值（建议）</a></li>
+<li class="l2"><a href="#h2-54">7. 备份与回滚</a></li>
+<li class="l3"><a href="#h3-55">7.1 备份</a></li>
+<li class="l3"><a href="#h3-59">7.2 回滚</a></li>
+<li class="l2"><a href="#h2-62">8. 压测基线</a></li>
+<li class="l2"><a href="#h2-70">9. 上线当日检查表</a></li>
+<li class="l2"><a href="#h2-73">10. 已知技术债（上线后要排期）</a></li>
+</ol></details>
+<div class="paper">
+<h1 id="h1-0">上线检查清单</h1>
+<p>从"能跑"到"敢给门店用"，中间还差这些。</p>
+<p>版本：2026-12-10　｜　适用：backend + hq-admin + 三个小程序</p>
+<hr>
+<h2 id="h2-4">0. 怎么用</h2>
+<ul><li>第 1～2 章是<strong>上线前必须先定的事</strong>，没定完不要往下走。</li><li>第 3 章是部署步骤，照着敲即可。</li><li>第 8 章有本机压测基线，用来判断要不要扩。</li><li>第 9 章是上线当天逐项打勾的表，打完才算完。</li></ul>
+<hr>
+<h2 id="h2-7">1. 上线前要定的事</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>#</th>
+<th>决策</th>
+<th>选项</th>
+<th>建议</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>部署形态</td>
+<td>单机 Docker / 云托管 / 自建 K8s</td>
+<td>12 家门店规模用<strong>单机 Docker + Nginx</strong> 足够</td>
+</tr>
+<tr>
+<td>2</td>
+<td>数据库</td>
+<td>SQLite / PostgreSQL / MySQL</td>
+<td>先 SQLite（单文件、备份简单）；门店超过 50 家或要多人同时写时换 PG</td>
+</tr>
+<tr>
+<td>3</td>
+<td>域名</td>
+<td>是否有已备案域名</td>
+<td>小程序 request 域名必须 <strong>HTTPS + 已备案</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td>环境</td>
+<td>是否分 dev / staging / prod</td>
+<td>至少两套；staging 用同一套环境变量、不同库</td>
+</tr>
+<tr>
+<td>5</td>
+<td>谁管服务器</td>
+<td>自有运维 / 云厂商</td>
+<td>决定备份与监控由谁做</td>
+</tr>
+</tbody></table></div>
+<p><strong>没定域名之前，小程序只能停在开发版</strong>——真机调试可以关校验，但体验版和正式版必须配好合法域名。</p>
+<hr>
+<h2 id="h2-11">2. 环境变量</h2>
+<p>全部集中在 <code>backend/.env</code>（参考 <code>.env.example</code>）。</p>
+<h3 id="h3-13">必填</h3>
+<div class="tw"><table>
+<thead><tr>
+<th>变量</th>
+<th>说明</th>
+<th>示例</th>
+</tr></thead><tbody>
+<tr>
+<td><code>APP_SECRET</code></td>
+<td>令牌签名密钥，32 位以上随机串</td>
+<td><code>python3 -c "import secrets;print(secrets.token_hex(32))"</code></td>
+</tr>
+<tr>
+<td><code>CORS_ORIGIN</code></td>
+<td>允许跨域的后台域名</td>
+<td><code>https://admin.example.com</code></td>
+</tr>
+<tr>
+<td><code>APP_ENV</code></td>
+<td>环境标识</td>
+<td><code>prod</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="h3-15">生产建议</h3>
+<div class="tw"><table>
+<thead><tr>
+<th>变量</th>
+<th>生产值</th>
+<th>不设的后果</th>
+</tr></thead><tbody>
+<tr>
+<td><code>ALLOW_RESET</code></td>
+<td><code>0</code></td>
+<td>任何人可一键清空数据库</td>
+</tr>
+<tr>
+<td><code>STRICT_PASSWORD</code></td>
+<td><code>1</code></td>
+<td>允许 <code>123456</code> 这类弱密码</td>
+</tr>
+<tr>
+<td><code>LOG_JSON</code></td>
+<td><code>1</code></td>
+<td>日志格式不统一，采集困难</td>
+</tr>
+<tr>
+<td><code>HOST</code></td>
+<td><code>0.0.0.0</code></td>
+<td>容器内不监听外部，健康检查失败</td>
+</tr>
+<tr>
+<td><code>DB_PATH</code></td>
+<td><code>/data/app.db</code></td>
+<td>数据落在容器内，重启即丢</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="h2-18">3. 部署</h2>
+<h3 id="h3-19">3.1 Docker（推荐）</h3>
+<pre class="ascii"><code>cd backend
+cp .env.example .env          # 填 APP_SECRET 与 CORS_ORIGIN
+mkdir -p data certs
+# 把证书放到 certs/fullchain.pem 与 certs/privkey.pem
+docker compose up -d --build</code></pre>
+<p>验证：</p>
+<pre class="ascii"><code>curl -s https://api.example.com/health
+curl -s https://api.example.com/ready</code></pre>
+<p>两个都返回 <code>code: 0</code> 才算起来。</p>
+<h3 id="h3-24">3.2 裸机（无 Docker）</h3>
+<pre class="ascii"><code>cd backend
+export APP_ENV=prod ALLOW_RESET=0 STRICT_PASSWORD=1 APP_SECRET=&lt;随机串&gt;
+export DB_PATH=/var/lib/catering/app.db LOG_FILE=/var/log/catering/api.log
+nohup python3 app.py &gt; /dev/null 2&gt;&amp;1 &amp;</code></pre>
+<p>用 systemd 托管更稳，关键项：<code>Restart=always</code>、<code>EnvironmentFile=/etc/catering.env</code>。</p>
+<h3 id="h3-27">3.3 反向代理</h3>
+<p><code>deploy/nginx.conf</code> 已经写好：HTTP 跳 HTTPS、gzip、20MB 上传上限、<code>/api/</code> 反代、静态后台。</p>
+<p>证书续期用 certbot：</p>
+<pre class="ascii"><code>certbot renew --deploy-hook &quot;docker compose exec nginx nginx -s reload&quot;</code></pre>
+<hr>
+<h2 id="h2-32">4. 小程序侧配置</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>项</th>
+<th>填什么</th>
+<th>在哪</th>
+</tr></thead><tbody>
+<tr>
+<td>request 合法域名</td>
+<td><code>https://api.example.com</code></td>
+<td>小程序后台 → 开发管理 → 服务器域名</td>
+</tr>
+<tr>
+<td>uploadFile 域名</td>
+<td>同上（上传资质、单据照片要用）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>业务域名</td>
+<td>后台域名（若用 web-view）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>版本</td>
+<td>体验版验证通过后提交审核</td>
+<td>开发者工具 → 上传</td>
+</tr>
+</tbody></table></div>
+<p>三个小程序的 <code>utils/config.js</code> 上线前改成正式域名：</p>
+<pre class="ascii"><code>module.exports = { BASE_URL: &#x27;https://api.example.com/api/v1&#x27;, USE_MOCK: false }</code></pre>
+<p>总部后台 <code>assets/api.js</code> 的 <code>BASE</code> 同理。</p>
+<hr>
+<h2 id="h2-38">5. 数据与账号</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>事项</th>
+<th>做法</th>
+</tr></thead><tbody>
+<tr>
+<td>默认账号</td>
+<td>8 个演示账号（13800000001～08 / 123456）<strong>必须改密码或停用</strong></td>
+</tr>
+<tr>
+<td>演示数据</td>
+<td>用 <code>SEED</code> 控制：<code>minimal</code> 只建一个管理员（生产推荐）、<code>demo</code> 灌演示数据、<code>none</code> 只建表</td>
+</tr>
+<tr>
+<td>重置接口</td>
+<td><code>ALLOW_RESET=0</code>，并确认 <code>/api/v1/_dev/reset</code> 返回 40301</td>
+</tr>
+<tr>
+<td>管理员</td>
+<td>至少保留两个总部管理员账号，避免单点</td>
+</tr>
+<tr>
+<td>审计</td>
+<td>确认 <code>logs</code> 表在写入（登录、越权、改密都会记）</td>
+</tr>
+</tbody></table></div>
+<blockquote>首次启动会在控制台打印初始管理员账号与随机密码（或用 <code>ADMIN_PASSWORD</code> 指定），登录后请立即改密码。</blockquote>
+<div class="tw"><table>
+<thead><tr>
+<th><code>SEED</code></th>
+<th>初始化内容</th>
+<th>用途</th>
+</tr></thead><tbody>
+<tr>
+<td><code>minimal</code></td>
+<td>只建一个总部管理员 + 一条示例参数</td>
+<td><strong>生产首次上线</strong></td>
+</tr>
+<tr>
+<td><code>demo</code></td>
+<td>12 家门店、菜品、订单、工单等全套演示数据</td>
+<td>开发与演示</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>只建表，不插任何数据</td>
+<td>接外部数据源</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="h2-43">6. 监控与日志</h2>
+<h3 id="h3-44">6.1 访问日志</h3>
+<p>每条请求一行 JSON：</p>
+<pre class="ascii"><code>{&quot;ts&quot;:&quot;2026-12-10 09:52:30&quot;,&quot;method&quot;:&quot;POST&quot;,&quot;path&quot;:&quot;/api/v1/auth/login&quot;,&quot;status&quot;:200,&quot;code&quot;:0,&quot;ms&quot;:44,&quot;ip&quot;:&quot;127.0.0.1&quot;,&quot;traceId&quot;:&quot;4eeefad540&quot;}</code></pre>
+<p>采集后建议做三个看板：<strong>QPS</strong>、<strong>P95 延迟</strong>、<strong>错误码分布</strong>（重点看 50000 与 40101）。</p>
+<h3 id="h3-48">6.2 健康检查</h3>
+<div class="tw"><table>
+<thead><tr>
+<th>端点</th>
+<th>用途</th>
+<th>判据</th>
+</tr></thead><tbody>
+<tr>
+<td><code>/health</code></td>
+<td>进程存活</td>
+<td>200 即活</td>
+</tr>
+<tr>
+<td><code>/ready</code></td>
+<td>依赖就绪</td>
+<td><code>code=0</code> 且 <code>stores&gt;0</code></td>
+</tr>
+</tbody></table></div>
+<p>接入云厂商的负载均衡健康检查，或自建每 30 秒探测。</p>
+<h3 id="h3-51">6.3 告警阈值（建议）</h3>
+<div class="tw"><table>
+<thead><tr>
+<th>指标</th>
+<th>阈值</th>
+<th>含义</th>
+</tr></thead><tbody>
+<tr>
+<td>5xx 比例</td>
+<td>&gt; 1% 持续 5 分钟</td>
+<td>服务异常</td>
+</tr>
+<tr>
+<td>P95 延迟</td>
+<td>&gt; 500ms 持续 5 分钟</td>
+<td>数据库或锁竞争</td>
+</tr>
+<tr>
+<td>登录失败</td>
+<td>单账号 10 分钟内 &gt; 10 次</td>
+<td>撞库</td>
+</tr>
+<tr>
+<td>磁盘</td>
+<td>&gt; 80%</td>
+<td>备份或日志占满</td>
+</tr>
+<tr>
+<td>备份失败</td>
+<td>任一次</td>
+<td>立即处理</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="h2-54">7. 备份与回滚</h2>
+<h3 id="h3-55">7.1 备份</h3>
+<pre class="ascii"><code>DB_PATH=/data/app.db BACKUP_DIR=/data/backups KEEP_DAYS=7 sh deploy/backup.sh</code></pre>
+<p>建议 cron 每天 03:10 执行（避开业务高峰），并把 <code>backups/</code> 同步到对象存储。</p>
+<blockquote>用 <code>sqlite3 .backup</code> 而不是 <code>cp</code>——直接拷可能拿到写到一半的库。</blockquote>
+<h3 id="h3-59">7.2 回滚</h3>
+<div class="tw"><table>
+<thead><tr>
+<th>场景</th>
+<th>做法</th>
+<th>耗时</th>
+</tr></thead><tbody>
+<tr>
+<td>代码问题</td>
+<td>回滚镜像 tag，<code>docker compose up -d</code></td>
+<td>1 分钟</td>
+</tr>
+<tr>
+<td>数据问题</td>
+<td>停服 → 用最近备份覆盖 <code>app.db</code> → 起服</td>
+<td>5 分钟</td>
+</tr>
+<tr>
+<td>表结构变更</td>
+<td>本版本无自动迁移，需手工回滚</td>
+<td>视情况</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="h2-62">8. 压测基线</h2>
+<p>本机实测（单进程 Python，MacBook，20 并发 × 50 次）：</p>
+<div class="tw"><table>
+<thead><tr>
+<th>指标</th>
+<th>数值</th>
+</tr></thead><tbody>
+<tr>
+<td>总请求</td>
+<td>1000</td>
+</tr>
+<tr>
+<td>成功</td>
+<td>1000（0 失败）</td>
+</tr>
+<tr>
+<td>吞吐</td>
+<td><strong>约 990 req/s</strong></td>
+</tr>
+<tr>
+<td>P50 / P95 / P99</td>
+<td>19ms / 28ms / 34ms</td>
+</tr>
+</tbody></table></div>
+<p><strong>容量估算</strong>：12 家门店、约 240 人，日常 QPS 个位数；21:00～22:00 集中提交日报时约 20～30 QPS。单进程余量充足。</p>
+<p><strong>压测中发现并修复的问题</strong>：<code>socketserver</code> 默认监听队列只有 5，20 并发就直接 connection reset（1000 请求失败 542）。已改为 <code>request_queue_size = 256</code>，复测 1000 请求零失败。</p>
+<p>复现命令：</p>
+<pre class="ascii"><code>python3 tools/load_test.py 20 50</code></pre>
+<hr>
+<h2 id="h2-70">9. 上线当日检查表</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>#</th>
+<th>检查项</th>
+<th>判据</th>
+<th>完成</th>
+</tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>环境变量已填</td>
+<td><code>APP_SECRET</code> 非默认值，<code>ALLOW_RESET=0</code></td>
+<td>☐</td>
+</tr>
+<tr>
+<td>2</td>
+<td>服务启动</td>
+<td><code>/health</code> 与 <code>/ready</code> 均返回 code 0</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>3</td>
+<td>HTTPS 生效</td>
+<td>浏览器地址栏为锁标，HTTP 自动跳转</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>4</td>
+<td>域名白名单</td>
+<td>小程序后台已配置 request 域名</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>5</td>
+<td>默认密码</td>
+<td>8 个演示账号已改密码或停用</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>6</td>
+<td>演示数据</td>
+<td>已确认是否清理</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>7</td>
+<td>重置接口</td>
+<td>调 <code>/_dev/reset</code> 返回 40301</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>8</td>
+<td>三端登录</td>
+<td>门店/供应商/工厂各走一遍首页</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>9</td>
+<td>后台登录</td>
+<td>总部账号能进，菜单按角色显示</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>10</td>
+<td>备份任务</td>
+<td>手动跑一次备份，文件可解压可读</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>11</td>
+<td>日志采集</td>
+<td>能看到 JSON 访问日志</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>12</td>
+<td>回滚方案</td>
+<td>明确谁执行、多久完成</td>
+<td>☐</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="h2-73">10. 已知技术债（上线后要排期）</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>项</th>
+<th>影响</th>
+<th>建议</th>
+</tr></thead><tbody>
+<tr>
+<td>SQLite 单文件</td>
+<td>并发写会排队，多实例无法共享</td>
+<td>门店超 50 家或上多实例前换 PostgreSQL</td>
+</tr>
+<tr>
+<td>单进程</td>
+<td>单点故障，重启有秒级中断</td>
+<td>容器多副本 + 负载均衡（需先换库）</td>
+</tr>
+<tr>
+<td>无消息队列</td>
+<td>推送、报表生成同步执行</td>
+<td>接入队列做异步</td>
+</tr>
+<tr>
+<td>无文件存储</td>
+<td>上传接口目前只返回 fileId 占位</td>
+<td>接对象存储（OSS/S3）</td>
+</tr>
+<tr>
+<td>会话存库</td>
+<td>每次请求查一次 sessions</td>
+<td>换 Redis，支持集群与自动过期</td>
+</tr>
+<tr>
+<td>无接口限流</td>
+<td>单一 IP 刷接口只受登录锁定保护</td>
+<td>网关层按 IP/账号限流</td>
+</tr>
+<tr>
+<td>报表实时算</td>
+<td>数据量大后变慢</td>
+<td>预聚合到指标表</td>
+</tr>
+</tbody></table></div>
+</div>
+<div class="meta" style="max-width:1180px;margin:24px auto 0;color:#8a8a90;font-size:12.5px;text-align:center">
+本文档由《核算表改版2026_11月数据.xlsx》、模块功能清单截图、餐饮场景手册与耕马系统功能综合整理，作为系统开发参考基线。
+</div>
+</div>
+</body>
+</html>

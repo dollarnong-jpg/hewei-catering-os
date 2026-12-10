@@ -1,0 +1,42 @@
+<nav-bar title="订单详情" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">订单号</text><text class="v">{{order.no}}</text></view>
+    <view class="cell"><text class="k">门店</text><text class="v">{{order.store}}</text></view>
+    <view class="cell"><text class="k">要求到货</text><text class="v">{{order.expect}}</text></view>
+    <view class="cell"><text class="k">状态</text>
+      <text class="tag warn">{{order.status}}</text></view>
+    <view class="cell" bindtap="onCall"><text class="k">采购员</text><text class="v muted">联系采购员 ›</text></view>
+  </view>
+
+  <view class="card-title">订单明细</view>
+  <view class="list">
+    <view class="line" wx:for="{{lines}}" wx:key="name">
+      <view class="l-x">
+        <text class="l-n">{{item.name}}</text>
+        <text class="l-s">{{item.spec}} · {{item.qty}} {{item.unit}} × {{item.price}}</text>
+      </view>
+      <text class="l-amt">¥{{item.amount}}</text>
+    </view>
+  </view>
+
+  <view class="total">
+    <text>合计</text>
+    <text class="t-amt">¥{{order.amount}}</text>
+  </view>
+
+  <view class="tips">
+    接单后请按约定时间送达；如需改期，请先与采购员沟通，避免影响到货及时率。
+  </view>
+</view>
+
+<view class="footer-bar" wx:if="{{order.status === '待接单'}}">
+  <button class="btn ghost" bindtap="onReject">拒绝接单</button>
+  <button class="btn" bindtap="onAccept">接受订单</button>
+</view>
+
+<view class="footer-bar" wx:elif="{{order.status === '待发货'}}">
+  <view class="sum">合计<text class="b">¥{{order.amount}}</text></view>
+  <button class="btn" bindtap="onShip">去发货</button>
+</view>

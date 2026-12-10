@@ -1,0 +1,21 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.suggest {
+  background: #fff8f5;
+  border: 1rpx solid #efd2c7;
+  border-radius: 20rpx;
+  padding: 20rpx 24rpx;
+  font-size: 23rpx;
+  color: var(--brand);
+  line-height: 1.6;
+  margin-bottom: 12rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

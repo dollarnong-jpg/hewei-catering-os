@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>总部运营后台 · 霞姐瓦煲饭</title>
+<link rel="stylesheet" href="assets/app.css?v=20261210">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">霞</div>
+      <div class="name">总部运营后台</div>
+      <div class="sub">v1.0</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      华南大区 · 12 家门店<br>
+      数据更新至 2026-12-09 20:40
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb"></div>
+      <div class="top-right">
+        <input class="search" id="globalSearch" placeholder="搜索门店 / 菜品 / 单号">
+        <select class="role-select" id="roleSwitch" title="切换演示角色"></select>
+        <span class="conn" id="conn">检测中…</span>
+        <div class="avatar">陈</div>
+      </div>
+    </div>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-h">
+    <h3 id="drawerTitle"></h3>
+    <span class="close" id="drawerClose">×</span>
+  </div>
+  <div class="drawer-b" id="drawerBody"></div>
+  <div class="drawer-f" id="drawerFoot"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-h" id="modalTitle"></div>
+  <div class="modal-b" id="modalBody"></div>
+  <div class="modal-f" id="modalFoot"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/data.js?v=20261210"></script>
+<script src="assets/api.js?v=20261210"></script>
+<script src="assets/app.js?v=20261210"></script>
+</body>
+</html>

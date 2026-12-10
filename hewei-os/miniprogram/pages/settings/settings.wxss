@@ -1,0 +1,9 @@
+.logout {
+  margin-top: 30rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  text-align: center;
+  padding: 28rpx 0;
+  font-size: 27rpx;
+  color: var(--danger);
+}

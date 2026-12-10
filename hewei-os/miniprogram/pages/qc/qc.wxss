@@ -1,0 +1,71 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.q-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 22rpx;
+  color: var(--muted);
+  margin: 4rpx 8rpx 0;
+}
+
+.bar {
+  height: 12rpx;
+  background: #e9e6e0;
+  border-radius: 6rpx;
+  overflow: hidden;
+  margin: 14rpx 8rpx 22rpx;
+}
+
+.bar-in {
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.2s;
+}
+
+.ck {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 26rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.ck:last-child {
+  border-bottom: 0;
+}
+
+.box {
+  width: 40rpx;
+  height: 40rpx;
+  border: 1rpx solid #d8d4cd;
+  border-radius: 12rpx;
+  margin-right: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  color: #fff;
+  flex: none;
+}
+
+.box.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.ck-x {
+  flex: 1;
+}
+
+.ck-t {
+  display: block;
+  font-size: 25rpx;
+}
+
+.ck-s {
+  display: block;
+  font-size: 20rpx;
+  color: var(--muted);
+  margin-top: 4rpx;
+}

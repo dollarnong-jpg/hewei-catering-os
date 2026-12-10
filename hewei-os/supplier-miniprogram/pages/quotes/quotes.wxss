@@ -1,0 +1,49 @@
+.quote {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.q-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.q-title {
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.q-meta {
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+}
+
+.q-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx dashed var(--line);
+}
+
+.q-hint {
+  font-size: 22rpx;
+  color: var(--ink2);
+}
+
+.q-go {
+  font-size: 22rpx;
+  color: var(--brand);
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

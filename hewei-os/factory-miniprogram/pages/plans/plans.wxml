@@ -1,0 +1,19 @@
+<nav-bar title="生产计划" right-text="生成建议" bind:right="onGenerate" />
+
+<view class="page pg">
+  <view class="plan" wx:for="{{list}}" wx:key="product" bindtap="onPlan">
+    <view class="p-top">
+      <text class="p-name">{{item.product}}</text>
+      <text class="tag {{item.status === '待领料' ? 'warn' : (item.status === '生产中' ? 'blue' : 'ok')}}">{{item.status}}</text>
+    </view>
+    <view class="p-row"><text class="k">需生产</text><text class="v">{{item.qty}}</text></view>
+    <view class="p-row"><text class="k">需求来源</text><text class="v">{{item.source}}</text></view>
+    <view class="p-row"><text class="k">要求完成</text><text class="v">{{item.due}}</text></view>
+  </view>
+
+  <view class="suggest" wx:if="{{suggestion}}">{{suggestion}}</view>
+
+  <view class="tips">
+    计划由门店订单汇总后按 BOM 展开生成，扣减现有半成品库存与在途后得出建议产量。
+  </view>
+</view>

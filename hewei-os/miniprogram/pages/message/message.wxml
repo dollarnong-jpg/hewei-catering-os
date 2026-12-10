@@ -1,0 +1,15 @@
+<nav-bar title="消息" show-back="{{false}}" right-text="全部已读" bind:right="onReadAll" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="title" bindtap="onItem">
+      <view class="av">{{item.av}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.sub}}</text>
+      </view>
+      <text class="tag {{item.tagType}}">{{item.tag}}</text>
+    </view>
+  </view>
+  <view class="empty" wx:if="{{!list.length}}">暂无消息</view>
+</view>

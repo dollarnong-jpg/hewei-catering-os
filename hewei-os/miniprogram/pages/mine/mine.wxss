@@ -1,0 +1,50 @@
+.hero {
+  background: #fff;
+  border-radius: 28rpx;
+  padding: 28rpx;
+  display: flex;
+  align-items: center;
+  margin-bottom: 18rpx;
+}
+
+.hero .ava {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(160deg, #d4714f, #b4442b);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-right: 22rpx;
+}
+
+.hero .nm {
+  flex: 1;
+}
+
+.hero .n {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.hero .r {
+  display: block;
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+}
+
+.cell .right {
+  display: flex;
+  align-items: center;
+}
+
+.cell .arrow {
+  color: #c9c6c0;
+  font-size: 28rpx;
+  margin-left: 8rpx;
+}

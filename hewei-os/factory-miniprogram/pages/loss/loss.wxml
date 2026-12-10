@@ -1,0 +1,17 @@
+<nav-bar title="损耗登记" right-text="新增" bind:right="onAdd" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="time">
+      <view class="av">损</view>
+      <view class="x">
+        <text class="t">{{item.product}} · {{item.qty}}</text>
+        <text class="s">{{item.reason}} · {{item.time}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="tips">
+    损耗按原因分类（切配、灌装、封口、报废），月末汇总到加工成本与得率分析。
+  </view>
+</view>

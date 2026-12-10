@@ -1,0 +1,31 @@
+<nav-bar title="考勤审批" />
+
+<view class="page pg">
+  <view class="card-title">本月汇总</view>
+  <view class="stat-row">
+    <view class="s"><text class="l">应出勤</text><text class="v">{{row.should || 0}}</text></view>
+    <view class="s"><text class="l">实际</text><text class="v">{{row.actual || 0}}</text></view>
+    <view class="s"><text class="l">迟到</text><text class="v">{{row.late || 0}}</text></view>
+    <view class="s"><text class="l">请假</text><text class="v">{{row.leaveDays || 0}}</text></view>
+    <view class="s"><text class="l">异常</text><text class="v">{{row.abnormal || 0}}</text></view>
+  </view>
+
+  <view class="card-title">待审批 {{pending.length}} 项</view>
+  <view class="list">
+    <view class="item" wx:for="{{pending}}" wx:key="id">
+      <view class="av">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}} · {{item.type}}</text>
+        <text class="s">{{item.detail}} · {{item.time}}</text>
+      </view>
+      <view class="btns">
+        <text class="b ghost" data-id="{{item.id}}" data-action="reject" bindtap="onDecide">驳回</text>
+        <text class="b" data-id="{{item.id}}" data-action="pass" bindtap="onDecide">通过</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!pending.length}}">没有待审批的考勤</view>
+
+  <view class="tips">补卡、请假、加班都会进入待审批；连续异常会计入门店人效考核。</view>
+</view>

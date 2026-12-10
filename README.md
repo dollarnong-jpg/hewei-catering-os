@@ -2,6 +2,19 @@
 
 [![在线演示](https://img.shields.io/badge/在线演示-禾味餐饮_Catering_OS-17352A?style=for-the-badge)](https://dollarnong-jpg.github.io/hewei-catering-os/)
 
+---
+
+## 两套实现
+
+| 目录 | 说明 | 怎么跑 |
+|---|---|---|
+| 仓库根目录 | CateringCloud 设计与 FastAPI 后端骨架 + 运营后台演示 | `cd admin-web && python3 -m http.server 4173` |
+| [`hewei-os/`](hewei-os/) | **霞姐瓦煲饭四端系统**：Python 标准库后端 + 门店/供应商/工厂三个小程序 + 总部后台，零依赖、开箱可跑 | `cd hewei-os/backend && python3 app.py` |
+
+`hewei-os/` 的完整说明、演示账号、验证结果见 [项目总索引](hewei-os/项目总索引.md)。
+
+---
+
 ## 可运行的运营后台
 
 本项目已补充一套可直接演示的 Web 管理后台：

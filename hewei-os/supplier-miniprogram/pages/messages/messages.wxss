@@ -1,0 +1,25 @@
+.av.read {
+  background: #f3f1ec;
+  color: var(--muted);
+}
+
+.item {
+  position: relative;
+}
+
+.unread {
+  position: absolute;
+  left: 8rpx;
+  top: 20rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

@@ -1,0 +1,65 @@
+.card {
+  padding: 24rpx 26rpx;
+}
+
+.r-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.r-period {
+  display: block;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.r-date {
+  display: block;
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+}
+
+.r-body {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx dashed var(--line);
+}
+
+.r-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8rpx 0;
+  font-size: 24rpx;
+}
+
+.r-row .k {
+  color: var(--muted);
+}
+
+.r-row .v.big {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.r-foot {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.r-foot .btn {
+  flex: 1;
+  height: 68rpx;
+  line-height: 68rpx;
+  font-size: 25rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

@@ -1,0 +1,44 @@
+<nav-bar title="利润核算报表" />
+
+<view class="page pg">
+  <view class="head">
+    <text class="h-store">{{storeName}}</text>
+    <text class="h-month">{{month}} 月度核算</text>
+  </view>
+
+  <block wx:for="{{sections}}" wx:key="title">
+    <view class="card-title">{{item.title}}</view>
+    <view class="card">
+      <view class="row" wx:for="{{item.rows}}" wx:for-item="r" wx:key="label">
+        <text class="k">{{r.label}}</text>
+        <view class="vals">
+          <text class="amt">{{r.value}}</text>
+          <text class="pct">{{r.pct}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="card-title">附加价值</view>
+  <view class="sum">
+    <view class="s-item">
+      <text class="s-l">结算收益 U</text>
+      <text class="s-v">{{settlement}}</text>
+      <text class="s-r">占营业额 {{settlementRate}}%</text>
+    </view>
+    <view class="s-item">
+      <text class="s-l">经营利益 V</text>
+      <text class="s-v">{{operating}}</text>
+      <text class="s-r">占营业额 {{operatingRate}}%</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="cell"><text class="k">人均附加值</text><text class="v">{{perCapita}} 元</text></view>
+    <view class="cell"><text class="k">单位时间附加值</text><text class="v">{{perHour}} 元/小时</text></view>
+  </view>
+
+  <view class="tips">
+    结算收益 = 收入 − 成本 − 费用（不含人工）；经营利益 = 结算收益 − 人工费。
+  </view>
+</view>

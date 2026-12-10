@@ -1,0 +1,74 @@
+<view class="page home">
+  <view class="hd" style="padding-top:{{statusBarHeight + 10}}px;">
+    <view class="hd-top">
+      <view class="store" bindtap="onStore">
+        <text class="store-name">{{store.name}}</text>
+        <text class="caret">▾</text>
+      </view>
+      <view class="hd-icons">
+        <text class="ico" bindtap="goMessage">✉</text>
+        <text class="ico" bindtap="onScan">⌗</text>
+      </view>
+    </view>
+    <view class="hd-meta">
+      <text>{{dateText}}</text>
+      <text>{{store.weather}}</text>
+      <text>{{store.status}}</text>
+    </view>
+  </view>
+
+  <view class="curve"></view>
+
+  <view class="body">
+    <view class="overview" bindtap="goRevenue">
+      <view class="ov" wx:for="{{overview}}" wx:key="label">
+        <view class="n {{item.tone}}">{{item.value}}</view>
+        <view class="l">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="sec">
+      <text class="h3">待办</text>
+      <text class="more" bindtap="goTodo">全部 ›</text>
+    </view>
+    <scroll-view class="todo" scroll-x="true" enable-flex="true">
+      <view
+        class="chip {{item.hot ? 'hot' : ''}}"
+        wx:for="{{quickTodos}}"
+        wx:key="label"
+        data-target="{{item.target}}"
+        bindtap="onQuick"
+      >
+        <view class="t">{{item.label}}</view>
+        <view class="c">{{item.count}}<text class="u">{{item.unit}}</text></view>
+      </view>
+    </scroll-view>
+
+    <view class="sec">
+      <text class="h3">功能</text>
+      <text class="more" bindtap="onEdit">编辑</text>
+    </view>
+
+    <view class="groups">
+      <view class="gcard" wx:for="{{groups}}" wx:key="key">
+        <view class="g-h">
+          <text class="g-i">{{item.icon}}</text>
+          <text class="g-t">{{item.title}}</text>
+        </view>
+        <view
+          class="g-item"
+          wx:for="{{item.items}}"
+          wx:for-item="row"
+          wx:key="label"
+          data-target="{{row.target}}"
+          data-tip="{{row.tip}}"
+          bindtap="onGroupItem"
+        >
+          <text class="g-l">{{row.label}}</text>
+          <text wx:if="{{row.dot}}" class="dot">{{row.dot}}</text>
+          <text wx:else class="g-arrow">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

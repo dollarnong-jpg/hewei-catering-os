@@ -1,0 +1,56 @@
+.stat-row {
+  display: flex;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 0;
+  margin-bottom: 18rpx;
+}
+
+.stat-row .s {
+  flex: 1;
+  text-align: center;
+  border-right: 1rpx solid var(--line);
+}
+
+.stat-row .s:last-child {
+  border-right: 0;
+}
+
+.stat-row .l {
+  display: block;
+  font-size: 20rpx;
+  color: var(--muted);
+}
+
+.stat-row .v {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-top: 6rpx;
+}
+
+.btns {
+  display: flex;
+  gap: 12rpx;
+}
+
+.b {
+  font-size: 22rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 12rpx;
+  background: var(--brand);
+  color: #fff;
+}
+
+.b.ghost {
+  background: #fff;
+  color: var(--ink2);
+  border: 1rpx solid var(--line);
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

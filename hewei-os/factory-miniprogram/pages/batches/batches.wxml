@@ -1,0 +1,25 @@
+<nav-bar title="批次与效期" />
+
+<view class="page pg">
+  <view class="banner {{soon ? 'warn' : ''}}" wx:if="{{soon}}">
+    有 {{soon}} 个批次 7 天内到期，建议优先配送
+  </view>
+
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="batch">
+      <view class="av {{item.urgent ? 'urgent' : ''}}">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}}</text>
+        <text class="s">{{item.batch}} · 有效期至 {{item.expire}}</text>
+      </view>
+      <view class="right">
+        <text class="qty">{{item.qty}}</text>
+        <text class="tag {{item.urgent ? 'bad' : 'ok'}}">{{item.daysLeft}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">暂无半成品批次</view>
+
+  <view class="tips">半成品按批次管理，临期优先出库；过期批次走报损，不能直接发货。</view>
+</view>

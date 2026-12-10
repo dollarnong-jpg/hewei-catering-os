@@ -1,0 +1,36 @@
+<nav-bar title="子账号管理" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="code">
+      <view class="av">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}} · {{item.role}}</text>
+        <text class="s">{{item.phone}}</text>
+      </view>
+      <text class="tag {{item.status === '在职' ? 'ok' : ''}}">{{item.status}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">邀请员工</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">姓名</text>
+      <input value="{{name}}" data-field="name" bindinput="onInput" placeholder="请输入" />
+    </view>
+    <view class="cell">
+      <text class="k">手机号</text>
+      <input value="{{phone}}" data-field="phone" bindinput="onInput" placeholder="11 位手机号" maxlength="11" />
+    </view>
+    <view class="cell">
+      <text class="k">岗位</text>
+      <picker mode="selector" range="{{roles}}" bindchange="onRole">
+        <text class="v">{{role}} ▾</text>
+      </picker>
+    </view>
+  </view>
+
+  <view class="btn invite" bindtap="onInvite">发送邀请</view>
+
+  <view class="tips">子账号共用本企业的订单与对账数据，按岗位限制可执行的操作。</view>
+</view>

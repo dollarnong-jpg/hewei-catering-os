@@ -1,0 +1,34 @@
+<nav-bar title="填写报价" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">询价单</text><text class="v">{{quote.no}}</text></view>
+    <view class="cell"><text class="k">主题</text><text class="v">{{quote.title}}</text></view>
+    <view class="cell"><text class="k">截止时间</text><text class="v">{{quote.deadline}}</text></view>
+  </view>
+
+  <view class="card-title">报价明细 <text>{{filled}} / {{lines.length}} 已填</text></view>
+  <view class="list">
+    <view class="line" wx:for="{{lines}}" wx:key="name">
+      <view class="l-x">
+        <text class="l-n">{{item.name}}</text>
+        <text class="l-s">{{item.spec}} · 参考价 ¥{{item.ref}}</text>
+      </view>
+      <view class="price-box">
+        <text class="cur">¥</text>
+        <input class="price" type="digit" value="{{item.mine}}" data-index="{{index}}" bindinput="onPrice" placeholder="0.00" />
+      </view>
+    </view>
+  </view>
+
+  <view class="tips">
+    · 报价为含税单价，单位与规格一致<br>
+    · 提交后不可修改，请核对后再交<br>
+    · 同品项按最低价中标，结果会通过消息通知
+  </view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">已填 {{filled}} / {{lines.length}} 项</view>
+  <button class="btn" bindtap="onSubmit">提交报价</button>
+</view>

@@ -1,0 +1,24 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.net {
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 29rpx;
+}
+
+.remark .v {
+  max-width: 380rpx;
+  text-align: right;
+  line-height: 1.5;
+}
+
+.footer-bar .btn {
+  margin-left: 16rpx;
+  padding: 0 34rpx;
+}
+
+.footer-bar .submit {
+  padding: 0 44rpx;
+}

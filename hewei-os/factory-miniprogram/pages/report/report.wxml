@@ -1,0 +1,41 @@
+<nav-bar title="报工入库" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">工单</text><text class="v">{{order.no}}</text></view>
+    <view class="cell"><text class="k">产品</text><text class="v">{{order.product}}</text></view>
+    <view class="cell"><text class="k">计划产量</text><text class="v">{{order.qty}}</text></view>
+  </view>
+
+  <view class="card-title">产出</view>
+  <view class="card">
+    <view class="cell"><text class="k">实际产出</text>
+      <input type="digit" value="{{output}}" data-field="output" bindinput="onInput" /></view>
+    <view class="cell"><text class="k">损耗数量</text>
+      <input type="digit" value="{{loss}}" data-field="loss" bindinput="onInput" placeholder="0" /></view>
+    <view class="cell"><text class="k">副产物</text>
+      <input type="digit" value="{{byproduct}}" data-field="byproduct" bindinput="onInput" placeholder="0" /></view>
+  </view>
+
+  <view class="card-title">得率</view>
+  <view class="card" style="padding:24rpx 26rpx">
+    <view class="rate-row">
+      <view class="r-item">
+        <text class="r-value">{{rate}}<text class="r-unit">%</text></text>
+        <text class="r-label">实际得率</text>
+      </view>
+      <view class="r-item">
+        <text class="r-value std">{{stdRate}}<text class="r-unit">%</text></text>
+        <text class="r-label">标准得率</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="tips">
+    得率 = 实际产出 ÷（实际产出 + 损耗）。低于标准得率 3 个点以上会触发车间复盘。
+  </view>
+</view>
+
+<view class="footer-bar">
+  <button class="btn" bindtap="onSubmit">提交并入库</button>
+</view>

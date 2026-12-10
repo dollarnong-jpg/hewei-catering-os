@@ -1,0 +1,4 @@
+{
+  "desc": "中央厨房生产端小程序",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

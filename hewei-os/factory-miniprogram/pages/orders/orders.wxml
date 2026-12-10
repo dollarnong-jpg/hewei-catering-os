@@ -1,0 +1,25 @@
+<nav-bar title="生产工单" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="seg">
+    <view
+      class="seg-item {{active === index ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      data-index="{{index}}"
+      bindtap="onTab"
+    >{{item}}</view>
+  </view>
+
+  <view class="order" wx:for="{{list}}" wx:key="no" data-no="{{item.no}}" bindtap="onOrder">
+    <view class="o-top">
+      <text class="o-no">{{item.no}}</text>
+      <text class="tag {{item.status === '待领料' ? 'warn' : (item.status === '生产中' ? 'blue' : 'ok')}}">{{item.status}}</text>
+    </view>
+    <view class="o-product">{{item.product}} · {{item.qty}}</view>
+    <view class="o-meta">计划完成 {{item.plan}}</view>
+    <view class="progress"><view class="in" style="width:{{item.progress}}%"></view></view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">该状态下暂无工单</view>
+</view>

@@ -1,0 +1,36 @@
+<nav-bar title="发货" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">订单号</text><text class="v">{{no}}</text></view>
+    <view class="cell"><text class="k">司机</text><input value="{{driver}}" data-field="driver" bindinput="onInput" placeholder="请填写" /></view>
+    <view class="cell"><text class="k">车牌号</text><input value="{{plate}}" data-field="plate" bindinput="onInput" placeholder="粤A·12345" /></view>
+    <view class="cell"><text class="k">预计到达</text><input value="{{eta}}" data-field="eta" bindinput="onInput" /></view>
+  </view>
+
+  <view class="card-title">发货明细</view>
+  <view class="list">
+    <view class="line" wx:for="{{lines}}" wx:key="name">
+      <view class="l-x">
+        <text class="l-n">{{item.name}}</text>
+        <text class="l-s">{{item.spec}} · 订单 {{item.qty}} {{item.unit}}</text>
+      </view>
+      <view class="stepper">
+        <text class="sbtn" data-index="{{index}}" data-delta="-1" bindtap="onStep">−</text>
+        <text class="qty">{{item.shipped}}</text>
+        <text class="sbtn" data-index="{{index}}" data-delta="1" bindtap="onStep">+</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card-title">随货单据</view>
+  <view class="card">
+    <view class="cell" bindtap="onPhoto"><text class="k">拍照上传</text><text class="v muted">装车照片 / 送货单 ›</text></view>
+  </view>
+
+  <view class="tips">发货数量可少于订单数量，差异会同步到门店收货页；缺货请提前与采购员沟通。</view>
+</view>
+
+<view class="footer-bar">
+  <button class="btn" bindtap="onSubmit">确认发货</button>
+</view>

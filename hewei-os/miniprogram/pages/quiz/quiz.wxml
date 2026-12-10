@@ -1,0 +1,45 @@
+<nav-bar title="{{mode === 'list' ? '训练题库' : (mode === 'exam' ? '考试中' : '考试成绩')}}" />
+
+<view class="page pg">
+  <block wx:if="{{mode === 'list'}}">
+    <view class="list">
+      <view class="item" wx:for="{{banks}}" wx:key="id" data-id="{{item.id}}" bindtap="onStart">
+        <view class="av">{{index + 1}}</view>
+        <view class="x">
+          <text class="t">{{item.name}}</text>
+          <text class="s">{{item.scope}} · 共 {{item.count}} 题</text>
+        </view>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+    <view class="tips">入职、转正、晋升需通过对应题库；未通过可补考。</view>
+  </block>
+
+  <block wx:elif="{{mode === 'exam'}}">
+    <view class="bar"><view class="in" style="width:{{(index + 1) / questions.length * 100}}%"></view></view>
+    <view class="progress-text">第 {{index + 1}} / {{questions.length}} 题</view>
+
+    <view class="q-card">
+      <text class="q-text">{{q.q}}</text>
+      <view class="opt {{selected === oi ? 'on' : ''}}" wx:for="{{q.options}}"
+            wx:for-item="opt" wx:for-index="oi" wx:key="*this"
+            data-index="{{oi}}" bindtap="onPick">
+        <text class="opt-i">{{letters[oi]}}</text>
+        <text class="opt-t">{{opt}}</text>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="result">
+      <view class="r-score">{{score}}<text class="r-u">分</text></view>
+      <text class="r-t">{{score >= 80 ? '通过' : '未通过，可补考'}}</text>
+      <text class="r-s">答对 {{correct}} / {{questions.length}} 题</text>
+    </view>
+    <view class="btn back" bindtap="onBack">返回题库</view>
+  </block>
+</view>
+
+<view class="footer-bar" wx:if="{{mode === 'exam'}}">
+  <button class="btn" bindtap="onNext">{{index === questions.length - 1 ? '交卷' : '下一题'}}</button>
+</view>

@@ -1,0 +1,102 @@
+<nav-bar title="营收报表" right-text="草稿" bind:right="onSaveDraft" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell">
+      <text class="k">营业日期</text>
+      <text class="v">{{date}}</text>
+    </view>
+    <view class="cell">
+      <text class="k">天气</text>
+      <text class="v">{{weather}} ▾</text>
+    </view>
+  </view>
+
+  <view class="card-title">日报汇总</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">折前产品总收入</text>
+      <input type="digit" value="{{gross}}" data-field="gross" bindinput="onInput" />
+    </view>
+    <view class="cell">
+      <text class="k">折扣金额</text>
+      <input type="digit" value="{{discount}}" data-field="discount" bindinput="onInput" />
+    </view>
+    <view class="cell">
+      <text class="k">免单金额</text>
+      <input type="digit" value="{{free}}" data-field="free" bindinput="onInput" />
+    </view>
+    <view class="cell">
+      <text class="k">产品实收营业额</text>
+      <text class="v net">{{netText}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">基本信息</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">账单数</text>
+      <input type="number" value="{{bills}}" data-field="bills" bindinput="onInput" />
+    </view>
+    <view class="cell">
+      <text class="k">账单均价</text>
+      <text class="v">{{avgBill}}</text>
+    </view>
+    <view class="cell">
+      <text class="k">来客数</text>
+      <input type="number" value="{{guests}}" data-field="guests" bindinput="onInput" />
+    </view>
+    <view class="cell">
+      <text class="k">客单价</text>
+      <text class="v">{{avgGuest}}</text>
+    </view>
+    <view class="cell">
+      <text class="k">退单金额 / 退单数</text>
+      <input value="{{refund}}" data-field="refund" bindinput="onInput" />
+    </view>
+  </view>
+
+  <view class="card-title">
+    <text>支付结构</text>
+    <text class="{{payOk ? 'ok' : 'bad'}}">
+      {{payOk ? '✓ 合计与实收一致' : '✗ 差 ' + payDiffText}}
+    </text>
+  </view>
+  <view class="card">
+    <view class="cell" wx:for="{{pays}}" wx:key="label">
+      <text class="k">{{item.label}}</text>
+      <input
+        type="digit"
+        value="{{item.value}}"
+        data-index="{{index}}"
+        bindinput="onPayInput"
+      />
+    </view>
+  </view>
+
+  <view class="card-title">外卖收入</view>
+  <view class="card">
+    <view class="cell" wx:for="{{takeout}}" wx:key="label">
+      <text class="k">{{item.label}}</text>
+      <text class="v">{{item.text}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">备注与附件</view>
+  <view class="card">
+    <view class="cell remark">
+      <text class="k">影响营业额因素</text>
+      <text class="v muted">{{remark}}</text>
+    </view>
+    <view class="cell">
+      <text class="k">上传图片</text>
+      <text class="v muted">3 张 ›</text>
+    </view>
+  </view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">实收合计<text class="b">¥{{netText}}</text></view>
+  <view class="btn ghost" bindtap="onSaveDraft">存草稿</view>
+  <view class="btn submit" bindtap="onSubmit">提交</view>
+</view>

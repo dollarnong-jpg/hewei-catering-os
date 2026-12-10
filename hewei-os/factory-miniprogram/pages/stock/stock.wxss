@@ -1,0 +1,12 @@
+.qty {
+  font-size: 25rpx;
+  font-weight: 600;
+  margin-right: 10rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

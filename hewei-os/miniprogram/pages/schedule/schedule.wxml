@@ -1,0 +1,23 @@
+<nav-bar title="员工排班" right-text="自动排班" bind:right="onAuto" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">周次</text><text class="v">{{week}}</text></view>
+    <view class="cell"><text class="k">排班人数</text>
+      <input type="number" value="{{people}}" data-field="people" bindinput="onInput" /></view>
+    <view class="cell"><text class="k">总工时</text>
+      <input type="number" value="{{hours}}" data-field="hours" bindinput="onInput" /></view>
+    <view class="cell"><text class="k">人效（元/人/天）</text>
+      <input type="number" value="{{eff}}" data-field="eff" bindinput="onInput" /></view>
+    <view class="cell"><text class="k">状态</text>
+      <text class="tag {{status === '已提交' ? 'ok' : 'warn'}}">{{status}}</text></view>
+  </view>
+
+  <view class="suggest" wx:if="{{suggestion}}">{{suggestion}}</view>
+
+  <view class="tips">排班依据历史营业额、节假日与天气；提交后区域经理可在后台看到。</view>
+</view>
+
+<view class="footer-bar">
+  <button class="btn" bindtap="onSubmit">提交排班</button>
+</view>

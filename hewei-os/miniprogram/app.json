@@ -1,0 +1,59 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/todo/todo",
+    "pages/message/message",
+    "pages/mine/mine",
+    "pages/revenue/revenue",
+    "pages/order-new/order-new",
+    "pages/order-list/order-list",
+    "pages/expense/expense",
+    "pages/hr/hr",
+    "pages/qc/qc",
+    "pages/order-apply/order-apply",
+    "pages/purchase/purchase",
+    "pages/profit/profit",
+    "pages/schedule/schedule",
+    "pages/attendance/attendance",
+    "pages/docs/docs",
+    "pages/quiz/quiz",
+    "pages/member/member",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "backgroundColor": "#f2f0eb",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "门店工作台",
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8e8e96",
+    "selectedColor": "#b4442b",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/todo/todo",
+        "text": "待办"
+      },
+      {
+        "pagePath": "pages/message/message",
+        "text": "消息"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,63 @@
+.hero-card {
+  background: linear-gradient(160deg, #b4442b, #8f2f1b);
+  color: #fff;
+  border-radius: 24rpx;
+  padding: 30rpx 28rpx;
+  margin-bottom: 10rpx;
+}
+
+.h-l {
+  display: block;
+  font-size: 22rpx;
+  opacity: 0.85;
+}
+
+.h-v {
+  display: block;
+  font-size: 60rpx;
+  font-weight: 700;
+  margin: 6rpx 0;
+}
+
+.h-u {
+  font-size: 26rpx;
+  font-weight: 400;
+  margin-left: 4rpx;
+}
+
+.h-s {
+  display: block;
+  font-size: 20rpx;
+  opacity: 0.8;
+}
+
+.item .right {
+  text-align: right;
+}
+
+.amt {
+  display: block;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.delta {
+  display: block;
+  font-size: 20rpx;
+  margin-top: 4rpx;
+}
+
+.delta.up {
+  color: var(--ok);
+}
+
+.delta.down {
+  color: var(--danger);
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

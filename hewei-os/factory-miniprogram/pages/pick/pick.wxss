@@ -1,0 +1,58 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 26rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.l-x {
+  flex: 1;
+}
+
+.l-n {
+  display: block;
+  font-size: 26rpx;
+}
+
+.l-s {
+  display: block;
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 4rpx;
+}
+
+.qty-box {
+  display: flex;
+  align-items: center;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 8rpx 14rpx;
+  background: #faf9f7;
+}
+
+.qty {
+  width: 110rpx;
+  text-align: right;
+  font-size: 26rpx;
+}
+
+.unit {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-left: 6rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

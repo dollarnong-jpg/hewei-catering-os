@@ -1,0 +1,28 @@
+<nav-bar title="我的" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="hero">
+    <view class="ava">{{factory.initial}}</view>
+    <view class="nm">
+      <text class="n">{{factory.name}}</text>
+      <text class="r">{{factory.manager}} · {{factory.lines}} 条产线 · {{factory.staff}} 人</text>
+    </view>
+  </view>
+
+  <view class="perf">
+    <view class="p-item" wx:for="{{stats}}" wx:key="label">
+      <text class="p-value">{{item.value}}</text>
+      <text class="p-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="cell" wx:for="{{menus}}" wx:key="label"
+          data-target="{{item.target}}" data-tip="{{item.tip}}" bindtap="onMenu">
+      <text class="k">{{item.label}}</text>
+      <text class="v muted">›</text>
+    </view>
+  </view>
+
+  <view class="logout" bindtap="onLogout">退出登录</view>
+</view>

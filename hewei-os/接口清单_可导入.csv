@@ -1,0 +1,161 @@
+﻿序号,端,模块,方法,路径,说明,权限,优先级
+1,公共,认证,POST,/auth/wx-login,微信登录，code 换 token,公开,P0
+2,公共,认证,POST,/auth/login,后台账号密码登录,公开,P0
+3,公共,认证,POST,/auth/sms-code,发送短信验证码,公开,P1
+4,公共,认证,POST,/auth/refresh,刷新 accessToken,登录,P0
+5,公共,认证,POST,/auth/logout,退出登录,登录,P1
+6,公共,认证,GET,/me,当前用户、角色、数据范围,登录,P0
+7,公共,公共,POST,/files,上传图片 / PDF，返回 fileId,登录,P0
+8,公共,公共,GET,/dict/{type},字典：单据状态、费用类别、损耗原因、班次,登录,P1
+9,公共,公共,GET,/stores/options,门店下拉（按数据权限过滤）,登录,P0
+10,公共,公共,GET,/messages,消息列表,登录,P1
+11,公共,公共,POST,/messages/read,标记已读（支持批量）,登录,P1
+12,公共,公共,GET,/weather,门店所在地天气（日报归因用）,登录,P2
+13,门店端,工作台,GET,/store/home,首页聚合：概览 + 待办数 + 六组卡片,店长,P0
+14,门店端,工作台,GET,/store/todos,待办列表，按订货/审批/检查/人事分组,店长,P0
+15,门店端,订货,GET,/store/order-schemes,可用订货方案（含起订量、倍数、周期）,店长,P0
+16,门店端,订货,GET,/store/order-draft,订货草稿：建议量 = 安全库存 + 预测 − 现有 − 在途,店长,P0
+17,门店端,订货,POST,/store/orders,提交订货单,店长,P0
+18,门店端,订货,GET,/store/orders,订货单列表（待审核/复核中/待收货/已完成）,店长,P0
+19,门店端,订货,GET,/store/orders/{no},订货单详情,店长,P0
+20,门店端,订货,POST,/store/orders/{no}/cancel,取消订货单（仅待审核可撤）,店长,P1
+21,门店端,收货,GET,/store/receipts,待收货列表,店长/库管,P0
+22,门店端,收货,GET,/store/receipts/{no},收货单详情（订单量 vs 到货量）,店长/库管,P0
+23,门店端,收货,POST,/store/receipts/{no}/confirm,收货确认（含差异：少收/多收/破损/拒收）,店长/库管,P0
+24,门店端,营收,GET,/store/revenue,当日营收（POS 带出值 + 手工补录项）,店长,P0
+25,门店端,营收,PUT,/store/revenue,保存草稿,店长,P0
+26,门店端,营收,POST,/store/revenue/submit,提交日报（服务端校验支付结构合计）,店长,P0
+27,门店端,营收,GET,/store/revenue/history,历史日报,店长,P1
+28,门店端,费用,GET,/store/expense/categories,11 类费用及对应核算表科目,登录,P0
+29,门店端,费用,GET,/store/expense/draft,费用申请草稿,店长,P0
+30,门店端,费用,POST,/store/expenses,提交费用申请（多行明细）,店长,P0
+31,门店端,费用,GET,/store/expenses,我的申请列表,店长,P1
+32,门店端,费用,POST,/store/expenses/{id}/approve,审批（通过/驳回）,店长/区域,P0
+33,门店端,人事与排班,GET,/store/hr/overview,人事异动看板（入职/离职/合同/健康证/生日/周年）,店长,P1
+34,门店端,人事与排班,GET,/store/staff,本店员工列表,店长,P1
+35,门店端,人事与排班,GET,/store/schedule,周排班表,店长,P1
+36,门店端,人事与排班,PUT,/store/schedule,保存排班,店长,P1
+37,门店端,人事与排班,POST,/store/schedule/auto,按历史营业额生成建议班表,店长,P2
+38,门店端,人事与排班,GET,/store/attendance,考勤待审批列表,店长,P1
+39,门店端,人事与排班,POST,/store/attendance/{id}/decide,补卡/请假/加班审批,店长,P1
+40,门店端,检查与清洁,GET,/store/qc/today,今日检查任务（清洁 + QSC）,店长/店员,P0
+41,门店端,检查与清洁,POST,/store/qc,提交检查（勾选项 + 照片）,店长/店员,P0
+42,门店端,检查与清洁,POST,/store/qc/issues,上报问题并指派整改,店长,P1
+43,门店端,检查与清洁,GET,/store/cleaning,本周清洁计划与完成情况,店长,P1
+44,门店端,学习,GET,/store/docs,资料列表（安全/制度/产品/管理）,登录,P2
+45,门店端,学习,GET,/store/docs/{id},资料详情,登录,P2
+46,门店端,学习,POST,/store/docs/{id}/read,阅读确认,登录,P2
+47,门店端,学习,GET,/store/quiz/banks,题库列表与我的进度,登录,P2
+48,门店端,学习,GET,/store/quiz/banks/{id}/questions,抽题（默认 10 题）,登录,P2
+49,门店端,学习,POST,/store/quiz/banks/{id}/submit,交卷判分,登录,P2
+50,门店端,学习,GET,/store/exams,我的考试记录,登录,P2
+51,门店端,会员与铺食材,GET,/store/members,会员概览与最近消费,店长,P2
+52,门店端,会员与铺食材,GET,/store/purchase/catalog,铺食材目录（可直采低值易耗）,店长,P1
+53,门店端,会员与铺食材,POST,/store/purchase-applies,采购申请（临时/紧急）,店长,P1
+54,总部端,概览,GET,/hq/dashboard,驾驶舱：KPI、趋势、成本结构、门店排名、异常,区域+,P1
+55,总部端,门店,GET,/hq/stores,门店列表（区域/类型/关键词筛选）,区域+,P0
+56,总部端,门店,GET,/hq/stores/{code},门店详情,区域+,P0
+57,总部端,门店,GET,/hq/stores/{code}/trend,门店近 7/30 天走势,区域+,P1
+58,总部端,门店,POST,/hq/stores,新增门店,集团,P1
+59,总部端,门店,PUT,/hq/stores/{code},编辑门店,集团,P1
+60,总部端,营收与运营,GET,/hq/revenue,门店日报汇总（含支付差异）,区域+,P1
+61,总部端,营收与运营,POST,/hq/revenue/{id}/review,复核日报,区域,P1
+62,总部端,营收与运营,GET,/hq/inspections,巡检记录,区域+,P1
+63,总部端,营收与运营,POST,/hq/inspections/{id}/rectify,派整改单,区域,P1
+64,总部端,营收与运营,GET,/hq/cleaning,周清洁完成率,区域+,P1
+65,总部端,营收与运营,GET,/hq/schedules,门店排班汇总与人效,区域+,P1
+66,总部端,营收与运营,POST,/hq/schedules/{storeId}/remind,催交排班,区域,P2
+67,总部端,营收与运营,GET,/hq/attendance,考勤汇总,区域+,P1
+68,总部端,商品与 BOM,GET,/hq/dishes,菜品列表,商品部,P0
+69,总部端,商品与 BOM,GET,/hq/dishes/{code},菜品详情,商品部,P0
+70,总部端,商品与 BOM,POST,/hq/dishes,新建菜品,商品部,P1
+71,总部端,商品与 BOM,GET,/hq/boms,成本卡列表,商品部,P0
+72,总部端,商品与 BOM,GET,/hq/boms/{id},成本卡详情（含展开后的物料与成本）,商品部,P0
+73,总部端,商品与 BOM,POST,/hq/boms,新建成本卡（含版本）,商品部,P1
+74,总部端,商品与 BOM,PUT,/hq/boms/{id},修改草稿,商品部,P1
+75,总部端,商品与 BOM,POST,/hq/boms/{id}/publish,生效（写入生效日）,商品部,P1
+76,总部端,商品与 BOM,GET,/hq/boms/diagnose,成本卡诊断（缺 BOM、用量异常）,商品部,P1
+77,总部端,供应链,GET,/hq/plans,采购计划列表,采购,P0
+78,总部端,供应链,POST,/hq/plans/{no}/approve,审核计划单,区域/采购,P0
+79,总部端,供应链,GET,/hq/dispatch-board,分派看板（未分派/分派中）,采购,P0
+80,总部端,供应链,POST,/hq/dispatch-board/assign,批量分派给供应商,采购,P0
+81,总部端,供应链,GET,/hq/orders,采购订单列表,采购,P0
+82,总部端,供应链,GET,/hq/orders/{no},采购订单详情,采购,P0
+83,总部端,供应链,POST,/hq/orders/{no}/dispatch,单笔分派,采购,P0
+84,总部端,供应链,GET,/hq/suppliers,供应商列表,采购,P1
+85,总部端,供应链,GET,/hq/suppliers/{code},供应商详情与绩效,采购,P1
+86,总部端,供应链,POST,/hq/suppliers,新增供应商（含资质）,采购,P1
+87,总部端,供应链,GET,/hq/recons,对账单列表,财务/采购,P1
+88,总部端,供应链,POST,/hq/recons/{id}/confirm,确认对账,财务,P1
+89,总部端,供应链,GET,/hq/inventory,收发存,采购,P0
+90,总部端,供应链,GET,/hq/inventory/alerts,库存预警（安全线/临期/呆滞）,采购,P1
+91,总部端,供应链,GET,/hq/stocktakes,盘点单列表,采购,P1
+92,总部端,供应链,POST,/hq/stocktakes/{no}/approve,审核盘点差异,区域/财务,P1
+93,总部端,供应链,GET,/hq/transfers,调拨单列表,采购,P1
+94,总部端,供应链,POST,/hq/transfers,新建调拨,采购,P1
+95,总部端,财务,GET,/hq/expenses,费用申请列表,财务/区域,P1
+96,总部端,财务,POST,/hq/expenses/{id}/approve,审批费用,区域/财务,P1
+97,总部端,财务,GET,/hq/finance/pnl,门店月度核算表（四段式）,财务,P1
+98,总部端,财务,GET,/hq/finance/pnl/export,导出核算表 PDF/Excel,财务,P1
+99,总部端,财务,GET,/hq/vouchers,凭证列表,财务,P1
+100,总部端,财务,POST,/hq/vouchers/generate,生成凭证,财务,P1
+101,总部端,财务,POST,/hq/vouchers/{period}/close,月结,财务,P1
+102,总部端,人事与培训,GET,/hq/staff,员工列表,人事,P1
+103,总部端,人事与培训,POST,/hq/staff,新增员工,人事,P1
+104,总部端,人事与培训,GET,/hq/contracts,合同与健康证到期,人事,P1
+105,总部端,人事与培训,GET,/hq/payroll,薪资表,财务/人事,P1
+106,总部端,人事与培训,POST,/hq/payroll/{storeId}/pay,工资发放,财务,P1
+107,总部端,人事与培训,GET,/hq/docs,资料库,人事,P2
+108,总部端,人事与培训,POST,/hq/docs,上传资料,人事,P2
+109,总部端,人事与培训,GET,/hq/quizzes,题库列表,人事,P2
+110,总部端,人事与培训,GET,/hq/exams,考试记录与通过率,人事,P2
+111,总部端,会员,GET,/hq/members,会员列表,运营,P2
+112,总部端,会员,GET,/hq/campaigns,营销活动与 ROI,运营,P2
+113,总部端,会员,POST,/hq/campaigns,新建活动,运营,P2
+114,总部端,数据,GET,/hq/margin,菜品毛利,区域+,P1
+115,总部端,数据,GET,/hq/daily,门店日报,区域+,P1
+116,总部端,数据,GET,/hq/reports,报表目录,区域+,P2
+117,总部端,数据,GET,/hq/reports/{id}/data,报表数据（含筛选维度）,区域+,P2
+118,总部端,系统,GET,/hq/params,业务参数列表,集团,P0
+119,总部端,系统,PUT,/hq/params/{key},修改参数（含三级覆盖）,集团,P0
+120,总部端,系统,GET,/hq/roles,角色列表,集团,P0
+121,总部端,系统,PUT,/hq/roles/{id},修改角色权限,集团,P0
+122,总部端,系统,GET,/hq/approvals,审批流列表,集团,P1
+123,总部端,系统,POST,/hq/approvals,新建/修改流程,集团,P1
+124,总部端,系统,GET,/hq/logs,操作日志,集团,P1
+125,供应商端,工作台与企业,GET,/srm/home,工作台：待接单/待发货/待对账/本月供货/绩效,供应商,P0
+126,供应商端,工作台与企业,GET,/srm/profile,企业信息与绩效,供应商,P0
+127,供应商端,工作台与企业,GET,/srm/qualifications,资质与证照,供应商,P1
+128,供应商端,工作台与企业,POST,/srm/staff,新增子账号,供应商管理员,P2
+129,供应商端,订单,GET,/srm/orders,订单列表（待接单/待发货/已发货/已完成）,供应商,P0
+130,供应商端,订单,GET,/srm/orders/{no},订单详情与明细,供应商,P0
+131,供应商端,订单,POST,/srm/orders/{no}/accept,接单,供应商,P0
+132,供应商端,订单,POST,/srm/orders/{no}/reject,拒单（必填原因）,供应商,P0
+133,供应商端,订单,POST,/srm/orders/{no}/ship,发货（司机/车牌/数量/单据）,供应商,P0
+134,供应商端,报价,GET,/srm/quotes,询价单列表,供应商,P1
+135,供应商端,报价,GET,/srm/quotes/{no},询价单与待报品项,供应商,P1
+136,供应商端,报价,POST,/srm/quotes/{no}/submit,提交报价（含税单价）,供应商,P1
+137,供应商端,对账与商品,GET,/srm/recons,对账单列表,供应商,P1
+138,供应商端,对账与商品,POST,/srm/recons/{period}/confirm,确认对账,供应商,P1
+139,供应商端,对账与商品,POST,/srm/recons/{period}/dispute,差异申诉,供应商,P1
+140,供应商端,对账与商品,GET,/srm/products,供货商品与价格,供应商,P1
+141,供应商端,对账与商品,PUT,/srm/products/{id},调整价格（需采购确认）,供应商,P1
+142,加工厂端,工作台与计划,GET,/factory/home,工作台：今日计划/已完成/待配送/得率/待办,厂长,P0
+143,加工厂端,工作台与计划,GET,/factory/plans,生产计划（需求汇总 + BOM 展开）,厂长/计划员,P0
+144,加工厂端,工作台与计划,POST,/factory/plans/generate,按门店订单生成生产建议,计划员,P1
+145,加工厂端,工单,GET,/factory/workorders,工单列表（待领料/生产中/已完工）,厂长/车间,P0
+146,加工厂端,工单,GET,/factory/workorders/{no},工单详情（物料清单、进度）,厂长/车间,P0
+147,加工厂端,工单,POST,/factory/workorders,新建工单,计划员,P1
+148,加工厂端,工单,POST,/factory/workorders/{no}/release,下达工单,厂长,P1
+149,加工厂端,工单,POST,/factory/workorders/{no}/pick,领料（原料出库）,仓管,P0
+150,加工厂端,工单,POST,/factory/workorders/{no}/report,报工入库（产出/损耗/得率）,车间,P0
+151,加工厂端,工单,POST,/factory/workorders/{no}/close,关闭工单,厂长,P1
+152,加工厂端,配送,GET,/factory/shipments,配送单列表,厂长/司机,P0
+153,加工厂端,配送,GET,/factory/shipments/{no},配送单详情,厂长/司机,P1
+154,加工厂端,配送,POST,/factory/shipments/{no}/depart,发车,厂长,P0
+155,加工厂端,配送,POST,/factory/shipments/{no}/sign,门店签收（门店端调用）,店长,P1
+156,加工厂端,半成品与损耗,GET,/factory/stock,半成品库存（按批次）,仓管,P1
+157,加工厂端,半成品与损耗,GET,/factory/stock/batches,批次与效期明细,仓管,P1
+158,加工厂端,半成品与损耗,GET,/factory/losses,损耗记录,厂长,P1
+159,加工厂端,半成品与损耗,POST,/factory/losses,登记损耗,车间,P1
+160,加工厂端,半成品与损耗,GET,/factory/yield,得率分析（按产品/期间）,厂长,P1

@@ -1,0 +1,19 @@
+{
+  "description": "供应商协同小程序（原型落地版）",
+  "packOptions": { "ignore": [] },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true,
+    "nodeModules": false
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.5.0",
+  "appid": "touristappid",
+  "projectname": "supplier-portal",
+  "miniprogramRoot": "./",
+  "condition": {}
+}

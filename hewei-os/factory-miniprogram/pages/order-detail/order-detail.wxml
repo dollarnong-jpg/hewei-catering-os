@@ -1,0 +1,48 @@
+<nav-bar title="工单详情" right-text="打印" bind:right="onPrint" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell"><text class="k">工单号</text><text class="v">{{order.no}}</text></view>
+    <view class="cell"><text class="k">产品</text><text class="v">{{order.product}}</text></view>
+    <view class="cell"><text class="k">计划产量</text><text class="v">{{order.qty}}</text></view>
+    <view class="cell"><text class="k">计划完成</text><text class="v">{{order.plan}}</text></view>
+    <view class="cell"><text class="k">状态</text>
+      <text class="tag {{order.status === '待领料' ? 'warn' : (order.status === '生产中' ? 'blue' : 'ok')}}">{{order.status}}</text></view>
+  </view>
+
+  <view class="card-title">物料清单（按 BOM 带出）</view>
+  <view class="list">
+    <view class="line" wx:for="{{materials}}" wx:key="name">
+      <view class="l-x">
+        <text class="l-n">{{item.name}}</text>
+        <text class="l-s">应领 {{item.need}} · 实领 {{item.picked || '—'}}</text>
+      </view>
+      <text class="tag {{item.picked ? 'ok' : ''}}">{{item.picked ? '已领' : '待领'}}</text>
+    </view>
+    <view class="empty" wx:if="{{!materials.length}}">该工单无需领料</view>
+  </view>
+
+  <view class="card-title">生产进度</view>
+  <view class="card" style="padding:24rpx 26rpx">
+    <view class="progress"><view class="in" style="width:{{order.progress}}%"></view></view>
+    <view class="p-text">已完成 {{order.progress}}%</view>
+  </view>
+
+  <view class="tips">
+    领料后工单进入生产中；报工入库时可填实际产出与损耗，系统自动计算得率。
+  </view>
+</view>
+
+<view class="footer-bar" wx:if="{{order.status === '待领料'}}">
+  <button class="btn ghost" bindtap="onRelease">下达工单</button>
+  <button class="btn" bindtap="onPick">去领料</button>
+</view>
+
+<view class="footer-bar" wx:elif="{{order.status === '生产中'}}">
+  <button class="btn" bindtap="onReport">报工入库</button>
+</view>
+
+<view class="footer-bar" wx:elif="{{order.status === '已完工'}}">
+  <view class="sum">已完工<text class="b">{{order.qty}}</text></view>
+  <button class="btn ghost" bindtap="onClose">关闭工单</button>
+</view>

@@ -1,0 +1,22 @@
+<nav-bar title="配送" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="ship" wx:for="{{list}}" wx:key="no">
+    <view class="s-top">
+      <text class="s-no">{{item.no}}</text>
+      <text class="tag {{item.status === '待发车' ? 'warn' : 'blue'}}">{{item.status}}</text>
+    </view>
+    <view class="s-row"><text class="k">配送至</text><text class="v">{{item.to}}</text></view>
+    <view class="s-row"><text class="k">品项</text><text class="v">{{item.items}} 项</text></view>
+    <view class="s-row"><text class="k">司机</text><text class="v">{{item.driver}}</text></view>
+    <view class="s-row"><text class="k">时间</text><text class="v">{{item.time}}</text></view>
+    <view class="s-foot">
+      <button class="btn ghost sm" data-no="{{item.no}}" bindtap="onDetail">明细</button>
+      <button wx:if="{{item.status === '待发车'}}" class="btn sm" data-no="{{item.no}}" bindtap="onDepart">发车</button>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">暂无配送单</view>
+
+  <view class="tips">门店签收后配送单自动完成；拒收或差异会生成退货单回到库存。</view>
+</view>

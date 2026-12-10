@@ -1,0 +1,28 @@
+<nav-bar title="订单" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="seg">
+    <view
+      class="seg-item {{active === index ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      data-index="{{index}}"
+      bindtap="onTab"
+    >{{item}}</view>
+  </view>
+
+  <view class="order" wx:for="{{list}}" wx:key="no" data-no="{{item.no}}" bindtap="onOrder">
+    <view class="o-top">
+      <text class="o-no">{{item.no}}</text>
+      <text class="tag {{item.status === '待接单' ? 'warn' : (item.status === '待发货' ? 'blue' : (item.status === '已完成' ? 'ok' : ''))}}">{{item.status}}</text>
+    </view>
+    <view class="o-meta">{{item.store}} · {{item.items}} 个品项</view>
+    <view class="o-meta">要求到货 {{item.expect}}</view>
+    <view class="o-foot">
+      <text class="o-amt">¥{{item.amount}}</text>
+      <text class="o-time">{{item.time}}</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">该状态下暂无订单</view>
+</view>

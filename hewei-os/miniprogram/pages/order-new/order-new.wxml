@@ -1,0 +1,66 @@
+<nav-bar title="订货下单" right-text="清单" bind:right="onSave" />
+
+<view class="page pg">
+  <view class="card-title">订货类型</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">分类</text>
+      <text class="v">全部物料 ▾</text>
+    </view>
+  </view>
+
+  <view class="card-title">供应商</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">供货方</text>
+      <text class="v">{{supplier}} ▾</text>
+    </view>
+  </view>
+
+  <view class="card-title">订货周期</view>
+  <view class="seg">
+    <view
+      class="seg-item {{period === item ? 'on' : ''}}"
+      wx:for="{{periods}}"
+      wx:key="*this"
+      data-value="{{item}}"
+      bindtap="onPeriod"
+    >{{item}}</view>
+  </view>
+
+  <view class="card-title">预估营业额</view>
+  <view class="card">
+    <view class="cell">
+      <text class="k">明日预估</text>
+      <input type="digit" value="{{estimate}}" />
+    </view>
+  </view>
+  <view class="hint">按预估营业额与近 4 周同期销量，已给出建议量</view>
+
+  <view class="card-title">物料清单</view>
+  <view class="list">
+    <view class="mat" wx:for="{{items}}" wx:key="id">
+      <view class="nm">
+        <text class="n">{{item.name}}</text>
+        <text class="s">{{item.spec}}</text>
+      </view>
+      <view class="stepper">
+        <text class="sbtn" data-index="{{index}}" data-delta="-1" bindtap="onStep">−</text>
+        <text class="qty">{{item.qty}}</text>
+        <text class="sbtn" data-index="{{index}}" data-delta="1" bindtap="onStep">+</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card-title">内部备注</view>
+  <view class="card">
+    <view class="cell">
+      <text class="v muted">{{remark}}</text>
+    </view>
+  </view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">合计 {{count}} 项<text class="b">¥{{totalText}}</text></view>
+  <view class="btn" bindtap="onSubmit">提交订单</view>
+</view>

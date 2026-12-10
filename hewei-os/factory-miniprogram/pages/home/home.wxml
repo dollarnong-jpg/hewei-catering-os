@@ -1,0 +1,53 @@
+<view class="page">
+  <view class="hd" style="padding-top:{{statusBarHeight + 10}}px;">
+    <view class="hd-top">
+      <view class="brand">
+        <text class="b-name">{{factory.name}}</text>
+        <text class="b-tag">{{factory.lines}} 条产线</text>
+      </view>
+      <text class="b-mgr">厂长 {{factory.manager}}</text>
+    </view>
+    <view class="hd-meta">
+      <text>{{dateText}}</text>
+      <text>在岗 {{factory.staff}} 人</text>
+    </view>
+  </view>
+
+  <view class="curve"></view>
+
+  <view class="body">
+    <view class="stats">
+      <view class="stat {{item.hot ? 'hot' : ''}}" wx:for="{{stats}}" wx:key="label"
+            data-target="{{item.target}}" data-tip="{{item.tip}}" bindtap="onStat">
+        <text class="s-label">{{item.label}}</text>
+        <view class="s-value">{{item.value}}<text class="u">{{item.unit}}</text></view>
+      </view>
+    </view>
+
+    <view class="quick">
+      <view class="q-item" wx:for="{{todayWork}}" wx:key="label"
+            data-target="{{item.target}}" bindtap="onQuick">
+        <text class="q-value">{{item.value}}</text>
+        <text class="q-label">{{item.label}}</text>
+      </view>
+    </view>
+
+    <view class="sec">
+      <text class="h3">今日生产计划</text>
+      <text class="more" bindtap="goPlans">全部 ›</text>
+    </view>
+
+    <view class="plan" wx:for="{{plans}}" wx:key="product">
+      <view class="p-top">
+        <text class="p-name">{{item.product}}</text>
+        <text class="tag {{item.status === '待领料' ? 'warn' : (item.status === '生产中' ? 'blue' : 'ok')}}">{{item.status}}</text>
+      </view>
+      <view class="p-meta">需生产 {{item.qty}} · 来自 {{item.source}}</view>
+      <view class="p-due">要求完成 {{item.due}}</view>
+    </view>
+
+    <view class="tips">
+      领料按 BOM 自动带出应领量，实领与应领不一致时需填写原因。
+    </view>
+  </view>
+</view>

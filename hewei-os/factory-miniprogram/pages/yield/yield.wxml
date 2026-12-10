@@ -1,0 +1,29 @@
+<nav-bar title="得率分析" />
+
+<view class="page pg">
+  <view class="hero-card">
+    <text class="h-l">平均得率</text>
+    <text class="h-v">{{avgYield}}<text class="h-u">%</text></text>
+    <text class="h-s">标准 95.0% · 低于标准 3 个点触发复盘</text>
+  </view>
+
+  <view class="card-title">按工单</view>
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="no">
+      <view class="x">
+        <text class="t">{{item.product}}</text>
+        <text class="s">{{item.no}} · 标准 {{item.stdYield}}%</text>
+      </view>
+      <view class="right">
+        <text class="amt">{{item.actualYield}}%</text>
+        <text class="delta {{item.up ? 'up' : 'down'}}">{{item.delta}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">暂无已完工工单</view>
+
+  <view class="tips">
+    得率 = 实际产出 ÷（实际产出 + 损耗）。得率下降 1%，一个月可能就是几万块原料。
+  </view>
+</view>

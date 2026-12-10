@@ -1,0 +1,19 @@
+<nav-bar title="供货商品" right-text="新增" bind:right="onAdd" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="name" data-name="{{item.name}}" bindtap="onEdit">
+      <view class="av">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}}</text>
+        <text class="s">{{item.spec}} · {{item.updated}} 更新</text>
+      </view>
+      <text class="price">¥{{item.price}}/{{item.unit}}</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="tips">
+    价格调整提交后需采购方确认才生效；未维护的品项不会出现在询价单里。
+  </view>
+</view>

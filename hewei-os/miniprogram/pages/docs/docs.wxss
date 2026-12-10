@@ -1,0 +1,78 @@
+.cats {
+  white-space: nowrap;
+  margin-bottom: 18rpx;
+}
+
+.cat {
+  display: inline-block;
+  padding: 12rpx 26rpx;
+  background: #fff;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+  color: var(--ink2);
+  margin-right: 14rpx;
+}
+
+.cat.on {
+  background: var(--brand);
+  color: #fff;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}
+
+.mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  max-height: 78vh;
+  background: #fff;
+  border-radius: 28rpx 28rpx 0 0;
+  padding: 26rpx 28rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.sheet-t {
+  font-size: 29rpx;
+  font-weight: 600;
+  flex: 1;
+}
+
+.sheet-x {
+  font-size: 40rpx;
+  color: var(--muted);
+  line-height: 1;
+  padding-left: 20rpx;
+}
+
+.sheet-b {
+  flex: 1;
+  max-height: 60vh;
+  padding-top: 18rpx;
+}
+
+.sheet-c {
+  font-size: 25rpx;
+  line-height: 1.9;
+  color: var(--ink2);
+}

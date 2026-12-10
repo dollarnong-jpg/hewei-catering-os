@@ -1,0 +1,53 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/orders/orders",
+    "pages/quotes/quotes",
+    "pages/profile/profile",
+    "pages/order-detail/order-detail",
+    "pages/ship/ship",
+    "pages/quote-edit/quote-edit",
+    "pages/recon/recon",
+    "pages/products/products",
+    "pages/messages/messages",
+    "pages/recon-detail/recon-detail",
+    "pages/qualifications/qualifications",
+    "pages/account/account"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "backgroundColor": "#f4f2ee",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "供应商协同",
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8e8e96",
+    "selectedColor": "#b4442b",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "工作台"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "订单"
+      },
+      {
+        "pagePath": "pages/quotes/quotes",
+        "text": "报价"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

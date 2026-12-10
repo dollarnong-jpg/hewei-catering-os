@@ -1,0 +1,47 @@
+.nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #fff;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  padding-left: 16rpx;
+}
+
+.left {
+  width: 80rpx;
+  display: flex;
+  align-items: center;
+}
+
+.left .icon {
+  font-size: 48rpx;
+  line-height: 1;
+  color: #1b1b1d;
+  padding-bottom: 6rpx;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1b1b1d;
+}
+
+.right {
+  min-width: 80rpx;
+  text-align: right;
+  font-size: 25rpx;
+  color: #b4442b;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.right.show {
+  opacity: 1;
+}

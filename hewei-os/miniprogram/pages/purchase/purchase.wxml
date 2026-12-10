@@ -1,0 +1,26 @@
+<nav-bar title="原料及铺食材采购" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="goods" wx:for="{{list}}" wx:key="id">
+      <view class="g-x">
+        <text class="g-n">{{item.name}}</text>
+        <text class="g-p">¥{{item.price}} / {{item.unit}} · {{item.spec}}</text>
+      </view>
+      <view class="stepper">
+        <text class="sbtn" data-id="{{item.id}}" bindtap="onMinus">−</text>
+        <text class="qty">{{cart[item.id] || 0}}</text>
+        <text class="sbtn" data-id="{{item.id}}" bindtap="onAdd">+</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">暂无可采购品项</view>
+
+  <view class="tips">门店可直接采买的低值易耗，提交后走门店审批，通过后计入费用或库存。</view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">已选 {{count}} 件<text class="b">¥{{total}}</text></view>
+  <button class="btn" bindtap="onSubmit">提交申请</button>
+</view>

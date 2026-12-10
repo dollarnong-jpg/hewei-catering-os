@@ -1,0 +1,52 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/plans/plans",
+    "pages/orders/orders",
+    "pages/ship/ship",
+    "pages/profile/profile",
+    "pages/order-detail/order-detail",
+    "pages/pick/pick",
+    "pages/report/report",
+    "pages/stock/stock",
+    "pages/loss/loss",
+    "pages/yield/yield",
+    "pages/batches/batches"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "backgroundColor": "#f2f1ed",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "中央厨房",
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8e8e96",
+    "selectedColor": "#b4442b",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "工作台"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "工单"
+      },
+      {
+        "pagePath": "pages/ship/ship",
+        "text": "配送"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,52 @@
+.ship {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.s-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.s-no {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.s-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8rpx 0;
+  font-size: 24rpx;
+}
+
+.s-row .k {
+  color: var(--muted);
+}
+
+.s-foot {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx dashed var(--line);
+}
+
+.s-foot .btn {
+  flex: 1;
+  height: 64rpx;
+  line-height: 64rpx;
+  font-size: 24rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

@@ -1,0 +1,4 @@
+{
+  "desc": "供应商协同小程序",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

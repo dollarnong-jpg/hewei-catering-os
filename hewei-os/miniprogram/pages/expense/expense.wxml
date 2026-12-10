@@ -1,0 +1,57 @@
+<nav-bar title="费用申请" right-text="草稿" bind:right="onSaveDraft" />
+
+<view class="page pg">
+  <view class="card">
+    <view class="cell">
+      <text class="k">报销事由</text>
+      <input value="{{reason}}" bindinput="onReason" placeholder="请输入事由" />
+    </view>
+    <view class="cell">
+      <text class="k">申报日期</text>
+      <text class="v">{{date}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">费用明细</view>
+  <view class="card detail-card">
+    <view class="detail" wx:for="{{details}}" wx:key="category">
+      <view class="d-top">
+        <text class="d-cat">{{item.category}}</text>
+        <text class="d-amt">{{item.amount}}</text>
+      </view>
+      <text class="d-txt">{{item.text}}</text>
+    </view>
+    <view class="add" bindtap="onAdd">+ 添加明细</view>
+  </view>
+
+  <view class="card-title">图片及明细</view>
+  <view class="card">
+    <view class="cell" bindtap="onUpload">
+      <text class="k">上传凭证</text>
+      <text class="v muted">2 张 ›</text>
+    </view>
+  </view>
+
+  <view class="card-title">审批流</view>
+  <view class="list">
+    <view class="item" wx:for="{{flow}}" wx:key="title">
+      <view class="av">{{item.av}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.sub}}</text>
+      </view>
+      <text class="tag {{item.tagType}}">{{item.tag}}</text>
+    </view>
+  </view>
+
+  <view class="note">
+    提交后按「费用类别 → 核算表科目」自动归集：
+    设备维修 → O 房租及折旧 / N 杂费
+  </view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">合计 2 项<text class="b">{{total}}</text></view>
+  <view class="btn ghost" bindtap="onSaveDraft">存草稿</view>
+  <view class="btn" bindtap="onSubmit">提交申请</view>
+</view>

@@ -1,0 +1,60 @@
+<view class="page">
+  <view class="hd" style="padding-top:{{statusBarHeight + 10}}px;">
+    <view class="hd-top">
+      <view class="brand">
+        <text class="b-name">{{supplier.name}}</text>
+        <text class="b-tag">{{supplier.level}}</text>
+      </view>
+      <view class="hd-right">
+        <text class="msg-ico" bindtap="goMessages">✉</text>
+        <text class="b-score">{{supplier.score}} 分</text>
+      </view>
+    </view>
+    <view class="hd-meta">
+      <text>{{dateText}}</text>
+      <text>供货品类：{{supplier.categories}}</text>
+    </view>
+  </view>
+
+  <view class="curve"></view>
+
+  <view class="body">
+    <view class="stats">
+      <view class="stat {{item.hot ? 'hot' : ''}}" wx:for="{{stats}}" wx:key="label"
+            data-target="{{item.target}}" data-tip="{{item.tip}}" bindtap="onStat">
+        <text class="s-label">{{item.label}}</text>
+        <view class="s-value">{{item.value}}<text class="u">{{item.unit}}</text></view>
+      </view>
+    </view>
+
+    <view class="sec">
+      <text class="h3">待处理订单</text>
+      <text class="more" bindtap="goOrders">全部 ›</text>
+    </view>
+
+    <view class="order" wx:for="{{orders}}" wx:key="no" data-no="{{item.no}}" bindtap="onOrder">
+      <view class="o-top">
+        <text class="o-no">{{item.no}}</text>
+        <text class="tag {{item.status === '待接单' ? 'warn' : 'blue'}}">{{item.status}}</text>
+      </view>
+      <view class="o-meta">{{item.store}} · {{item.items}} 个品项 · {{item.expect}} 前送达</view>
+      <view class="o-foot">
+        <text class="o-amt">¥{{item.amount}}</text>
+        <text class="o-time">{{item.time}}</text>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!orders.length}}">暂无待处理订单</view>
+
+    <view class="sec"><text class="h3">本月绩效</text></view>
+    <view class="perf">
+      <view class="p-item" wx:for="{{performance}}" wx:key="label">
+        <text class="p-value">{{item.value}}</text>
+        <text class="p-label">{{item.label}}</text>
+      </view>
+    </view>
+
+    <view class="tips">
+      接单后请在约定时间前完成发货；连续超时会影响到货及时率与评分。
+    </view>
+  </view>
+</view>

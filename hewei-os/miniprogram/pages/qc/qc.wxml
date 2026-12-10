@@ -1,0 +1,58 @@
+<nav-bar title="今日检查" right-text="保存" bind:right="onSubmit" />
+
+<view class="page pg">
+  <view class="q-head">
+    <text class="q-l">周清洁计划 · 周二</text>
+    <text class="q-r">已完成 {{done}} / {{total}}</text>
+  </view>
+  <view class="bar"><view class="bar-in" style="width:{{percent}}%"></view></view>
+
+  <view class="card-title">清洁（需拍照）</view>
+  <view class="list">
+    <view
+      class="ck"
+      wx:for="{{list}}"
+      wx:key="id"
+      data-group="list"
+      data-index="{{index}}"
+      bindtap="onToggle"
+    >
+      <view class="box {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+      <view class="ck-x">
+        <text class="ck-t">{{item.name}}</text>
+        <text class="ck-s">{{item.note}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card-title">运营检查（QSC）</view>
+  <view class="list">
+    <view
+      class="ck"
+      wx:for="{{checks}}"
+      wx:key="id"
+      data-group="checks"
+      data-index="{{index}}"
+      bindtap="onToggle"
+    >
+      <view class="box {{item.checked ? 'on' : ''}}">{{item.checked ? '✓' : ''}}</view>
+      <view class="ck-x">
+        <text class="ck-t">{{item.name}}</text>
+        <text class="ck-s">{{item.note}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card-title">发现问题</view>
+  <view class="card">
+    <view class="cell" bindtap="onReport">
+      <text class="k">新增问题</text>
+      <text class="v muted">拍照上报 ›</text>
+    </view>
+  </view>
+</view>
+
+<view class="footer-bar">
+  <view class="sum">完成度<text class="b">{{percent}}%</text></view>
+  <view class="btn" bindtap="onSubmit">提交检查</view>
+</view>

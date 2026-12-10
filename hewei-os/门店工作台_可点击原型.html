@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门店工作台 · 可点击原型</title>
+<style>
+:root{
+  --brand:#b4442b; --brand-soft:#faf0eb; --ink:#1b1b1d; --ink2:#4a4a50;
+  --muted:#8e8e96; --line:#eceae5; --bg:#f2f0eb; --ok:#2f7d4f; --warn:#c2790f; --danger:#b3261e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:#e7e4de;color:var(--ink);display:flex;flex-direction:column;align-items:center;
+  padding:10px 16px 28px;font-family:-apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;min-height:100vh}
+.head{max-width:560px;text-align:center;margin-bottom:8px}
+.head h1{font-size:16px;margin:0 0 3px}
+.head p{margin:0;font-size:11.5px;color:#6f6a63;line-height:1.6}
+.head code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5px}
+
+.phone{width:375px;height:812px;background:var(--bg);border-radius:40px;border:9px solid #17171a;
+  box-shadow:0 26px 60px -22px rgba(0,0,0,.5);position:relative;overflow:hidden;flex:none}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:25px;
+  background:#17171a;border-radius:0 0 15px 15px;z-index:60}
+.screen{position:absolute;inset:0;display:none;background:var(--bg);z-index:10}
+.screen.active{display:block}
+.scroller{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+
+.status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 22px 6px;font-size:12.5px;font-weight:600;color:#fff;position:relative;z-index:12}
+.status.dark{color:var(--ink);background:#fff}
+
+/* home header */
+.hd{background:linear-gradient(160deg,#b4442b,#8f2f1b);color:#fff;padding:0 18px 56px;
+  margin-top:-44px;padding-top:52px;position:relative}
+.hd::after{content:"";position:absolute;left:0;right:0;bottom:-24px;height:48px;
+  background:var(--bg);border-radius:22px 22px 0 0}
+.hd-top{display:flex;align-items:center;justify-content:space-between}
+.store{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600}
+.hd-icons{display:flex;gap:14px;font-size:15px}
+.hd-meta{display:flex;gap:11px;font-size:12px;opacity:.8;margin-top:7px}
+
+.body{padding:0 14px 90px;position:relative;z-index:11;margin-top:-28px}
+
+.overview{background:#fff;border-radius:16px;padding:15px 6px;display:grid;
+  grid-template-columns:repeat(4,1fr);box-shadow:0 8px 22px -14px rgba(0,0,0,.4);cursor:pointer}
+.ov{text-align:center;position:relative}
+.ov+.ov::before{content:"";position:absolute;left:0;top:14%;height:72%;width:1px;background:var(--line)}
+.ov .n{font-size:16.5px;font-weight:700;letter-spacing:-.02em}
+.ov .n.up{color:var(--ok)} .ov .n.warn{color:var(--brand)}
+.ov .l{font-size:10.5px;color:var(--muted);margin-top:3px}
+
+.sec{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 9px}
+.sec h3{font-size:14px;margin:0;font-weight:600}
+.sec a{font-size:12px;color:var(--muted);text-decoration:none;cursor:pointer}
+.todo{display:flex;gap:8px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;margin:0 -2px;
+  -webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}
+.todo::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:9px 11px;min-width:86px;cursor:pointer}
+.chip .t{font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.chip .c{font-size:18px;font-weight:700;margin-top:2px}
+.chip .c i{font-style:normal;font-size:10.5px;color:var(--muted);font-weight:400;margin-left:2px}
+.chip.hot{border-color:#efd2c7;background:#fff8f5}
+.chip.hot .c{color:var(--brand)}
+
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gcard{background:#fff;border-radius:14px;padding:12px 12px 8px;box-shadow:0 2px 10px -7px rgba(0,0,0,.3)}
+.gcard h4{margin:0 0 7px;font-size:13px;display:flex;align-items:center;gap:6px}
+.gcard h4 em{font-style:normal;width:19px;height:19px;border-radius:6px;background:var(--brand-soft);
+  color:var(--brand);display:grid;place-items:center;font-size:10.5px}
+.gcard ul{list-style:none;margin:0;padding:0}
+.gcard li{font-size:12px;color:var(--ink2);display:flex;justify-content:space-between;
+  align-items:center;padding:6px 0;cursor:pointer;border-radius:6px}
+.gcard li:active{background:#faf8f5}
+.dot{background:var(--brand);color:#fff;font-size:9.5px;border-radius:8px;padding:0 5px;
+  line-height:15px;height:15px;font-weight:600}
+
+/* tabbar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:62px;background:rgba(255,255,255,.97);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);display:none;align-items:center;
+  justify-content:space-around;padding-bottom:6px;z-index:50}
+.phone.has-tab .tabbar{display:flex}
+.tab{text-align:center;font-size:10px;color:var(--muted);cursor:pointer;padding:0 12px}
+.tab b{display:block;font-size:16px;font-weight:400;margin-bottom:1px}
+.tab.on{color:var(--brand)}
+.tab.on b{font-weight:600}
+
+/* generic page */
+.nav{height:50px;display:flex;align-items:center;padding:0 14px;background:#fff;
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.nav h2{font-size:15px;margin:0 auto;font-weight:600}
+.nav .back{font-size:19px;width:26px;cursor:pointer;color:var(--ink)}
+.nav .act{font-size:12.5px;color:var(--brand);cursor:pointer}
+.pg{padding:13px 14px 100px}
+
+.field{background:#fff;border-radius:12px;padding:0 13px;margin-bottom:9px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;
+  border-bottom:1px solid var(--line);font-size:13px}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--ink2)}
+.row .v{font-weight:500}
+.row .v.muted{color:var(--muted);font-weight:400}
+.row input{border:0;text-align:right;font-size:13px;font-family:inherit;width:118px;
+  color:var(--ink);background:transparent;outline:none}
+.row input:focus{background:#faf9f6;border-radius:4px}
+
+.card-t{font-size:11.5px;color:var(--muted);margin:15px 4px 7px;letter-spacing:.03em;
+  display:flex;justify-content:space-between;align-items:center}
+.card-t .ok{color:var(--ok)} .card-t .bad{color:var(--danger)}
+
+.seg{display:flex;background:#eae7e1;border-radius:9px;padding:3px;gap:3px;margin-bottom:10px}
+.seg span{flex:1;text-align:center;font-size:11.5px;padding:6px 0;border-radius:7px;
+  color:var(--ink2);cursor:pointer;white-space:nowrap}
+.seg span.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.09)}
+
+.mats{background:#fff;border-radius:12px;overflow:hidden}
+.mat{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.mat:last-child{border-bottom:0}
+.mat .nm{flex:1;font-size:12.5px}
+.mat .nm small{display:block;color:var(--muted);font-size:10.5px;margin-top:1px}
+.stepper{display:flex;align-items:center;gap:9px}
+.stepper i{width:23px;height:23px;border:1px solid var(--line);border-radius:7px;
+  display:grid;place-items:center;font-style:normal;color:var(--ink2);font-size:13px;
+  background:#faf9f7;cursor:pointer}
+.stepper i:active{background:#eee}
+.stepper b{font-size:12.5px;min-width:30px;text-align:center;font-weight:600}
+
+.footer{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+  padding:9px 13px 17px;display:flex;align-items:center;gap:9px;z-index:30}
+.footer .sum{flex:1;font-size:11px;color:var(--muted)}
+.footer .sum b{display:block;font-size:16.5px;color:var(--ink);font-weight:700}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:11px 20px;
+  font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+
+.todo-group{background:#fff;border-radius:12px;overflow:hidden;margin-bottom:9px}
+.li{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);
+  font-size:12.5px;cursor:pointer}
+.li:last-child{border-bottom:0}
+.li .av{width:29px;height:29px;border-radius:9px;background:var(--brand-soft);color:var(--brand);
+  display:grid;place-items:center;font-size:11.5px;font-weight:600;flex:none}
+.li .x{flex:1;min-width:0}
+.li .x small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+.li .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:#f3f1ec;color:var(--ink2);white-space:nowrap}
+.li .tag.warn{background:#fdf3e3;color:#a56a0b}
+.li .tag.bad{background:#fbeae8;color:var(--danger)}
+.li .tag.ok{background:#eaf4ee;color:var(--ok)}
+.li .arrow{color:#c9c6c0;font-size:15px}
+
+.order{background:#fff;border-radius:12px;padding:12px 13px;margin-bottom:9px}
+.order .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}
+.order .meta{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.order .foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;
+  padding-top:9px;border-top:1px dashed var(--line);font-size:12px}
+
+.ck{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);font-size:12.5px}
+.ck:last-child{border-bottom:0}
+.ck input{width:17px;height:17px;accent-color:var(--brand);margin:0;flex:none}
+.ck span{flex:1}
+.ck small{color:var(--muted);font-size:10.5px}
+.progress{height:6px;background:#e9e6e0;border-radius:3px;overflow:hidden;margin:10px 2px 4px}
+.progress i{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+
+.hero{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:11px;align-items:center}
+.hero .ava{width:44px;height:44px;border-radius:14px;background:linear-gradient(160deg,#d4714f,#b4442b);
+  color:#fff;display:grid;place-items:center;font-size:16px;font-weight:700}
+.hero .nm{flex:1}
+.hero .nm b{font-size:15px}
+.hero .nm small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);background:rgba(28,28,30,.92);
+  color:#fff;font-size:12.5px;padding:9px 16px;border-radius:20px;opacity:0;pointer-events:none;
+  transition:.22s;z-index:80;white-space:nowrap;max-width:300px;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>门店工作台 · 可点击原型</h1>
+  <p>点卡片进二级页 · 左上角 <code>‹</code> 返回 · 底部导航切换主页面 · 试试改营收报表里的「现金」</p>
+</div>
+
+<div class="phone has-tab" id="phone">
+  <div class="notch"></div>
+
+  <!-- ================= 首页 ================= -->
+  <section class="screen active" data-id="home">
+    <div class="scroller">
+      <div class="status"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="hd">
+        <div class="hd-top">
+          <div class="store">霞姐瓦煲饭 · 天河店 <span style="font-size:10px;opacity:.85">▾</span></div>
+          <div class="hd-icons"><span data-go="message">✉</span><span>⌗</span></div>
+        </div>
+        <div class="hd-meta"><span>12月9日 周二</span><span>☀ 24° 多云</span><span>营业中</span></div>
+      </div>
+      <div class="body">
+        <div class="overview" data-go="revenue">
+          <div class="ov"><div class="n">8,652</div><div class="l">今日营业额</div></div>
+          <div class="ov"><div class="n up">28.5%</div><div class="l">食材成本率</div></div>
+          <div class="ov"><div class="n">126</div><div class="l">来客数</div></div>
+          <div class="ov"><div class="n warn">5</div><div class="l">待办</div></div>
+        </div>
+
+        <div class="sec"><h3>待办</h3><a data-go="todo">全部 ›</a></div>
+        <div class="todo">
+          <div class="chip hot" data-go="todo"><div class="t">待审核订单</div><div class="c">2<i>单</i></div></div>
+          <div class="chip hot" data-go="todo"><div class="t">待收货</div><div class="c">1<i>单</i></div></div>
+          <div class="chip" data-go="todo"><div class="t">待审批</div><div class="c">3<i>项</i></div></div>
+          <div class="chip" data-go="qc"><div class="t">今日检查</div><div class="c">4<i>项</i></div></div>
+          <div class="chip" data-go="hr"><div class="t">证照到期</div><div class="c">1<i>人</i></div></div>
+        </div>
+
+        <div class="sec"><h3>功能</h3><a data-toast="首页卡片可在 PC 后台按角色配置">编辑</a></div>
+        <div class="groups">
+          <div class="gcard">
+            <h4><em>订</em>订货</h4>
+            <ul>
+              <li data-go="order-new"><b>订货下单</b><span style="color:#c9c6c0">›</span></li>
+              <li data-go="order-list"><b>订货管理</b><span class="dot">2</span></li>
+              <li data-go="order-new"><b>采购申请</b><span style="color:#c9c6c0">›</span></li>
+              <li data-toast="原料及铺食材采购：门店可直接采买的低值易耗"><b>原料及铺食材采购</b><span style="color:#c9c6c0">›</span></li>
+            </ul>
+          </div>
+          <div class="gcard">
+            <h4><em>营</em>经营</h4>
+            <ul>
+              <li data-go="revenue"><b>营收报表</b><span class="dot">!</span></li>
+              <li data-toast="利润核算报表：月结后生成"><b>利润核算报表</b><span style="color:#c9c6c0">›</span></li>
+            </ul>
+          </div>
+          <div class="gcard">
+            <h4><em>费</em>费用</h4>
+            <ul>
+              <li data-go="expense"><b>费用申请</b><span style="color:#c9c6c0">›</span></li>
+              <li data-go="todo"><b>费用管理</b><span style="color:#c9c6c0">›</span></li>
+              <li data-go="todo"><b>考勤审批</b><span class="dot">3</span></li>
+            </ul>
+          </div>
+          <div class="gcard">
+            <h4><em>店</em>门店</h4>
+            <ul>
+              <li data-go="qc"><b>运营检查</b><span style="color:#c9c6c0">›</span></li>
+              <li data-go="qc"><b>周清洁计划</b><span class="dot">4</span></li>
+              <li data-toast="员工排班：按历史营业额给出建议班表"><b>员工排班</b><span style="color:#c9c6c0">›</span></li>
+            </ul>
+          </div>
+          <div class="gcard">
+            <h4><em>人</em>人事</h4>
+            <ul>
+              <li data-go="hr"><b>人事异动</b><span style="color:#c9c6c0">›</span></li>
+              <li data-go="hr"><b>健康证到期 1 人</b><span class="tag" style="font-size:9.5px">看</span></li>
+            </ul>
+          </div>
+          <div class="gcard">
+            <h4><em>学</em>学习</h4>
+            <ul>
+              <li data-toast="训练题库：入职 / 门店服务 / 厨房 / 管理"><b>训练题库</b><span style="color:#c9c6c0">›</span></li>
+              <li data-toast="运营资料：安全 / 制度 / 产品 / 管理"><b>运营资料</b><span style="color:#c9c6c0">›</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 待办 ================= -->
+  <section class="screen" data-id="todo">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><h2>待办</h2><span class="act" data-toast="已全部标记为已读">全部已读</span></div>
+      <div class="pg">
+        <div class="seg" data-seg="todo">
+          <span class="on">全部 5</span><span>待我审批 3</span><span>今日检查 4</span>
+        </div>
+
+        <div class="card-t">订货 · 2 项<span class="bad">今日截止</span></div>
+        <div class="todo-group">
+          <div class="li" data-go="order-list"><div class="av">审</div>
+            <div class="x">订货单 OD20261209002<small>中央厨房 · 6 个品项 · ¥1,674.00</small></div>
+            <span class="tag warn">待审核</span><span class="arrow">›</span></div>
+          <div class="li" data-go="order-list"><div class="av">收</div>
+            <div class="x">到货单 RK20261209001<small>中央厨房 · 预计 14:30 送达</small></div>
+            <span class="tag ok">待收货</span><span class="arrow">›</span></div>
+        </div>
+
+        <div class="card-t">审批 · 3 项</div>
+        <div class="todo-group">
+          <div class="li" data-go="expense"><div class="av">费</div>
+            <div class="x">费用申请 · 厨房排烟维修<small>陈小燕提交 · ¥806.00 · 昨天</small></div>
+            <span class="tag warn">待审批</span><span class="arrow">›</span></div>
+          <div class="li"><div class="av">考</div>
+            <div class="x">补卡申请 · 李婷<small>12-08 下班漏打卡</small></div>
+            <span class="tag warn">待审批</span><span class="arrow">›</span></div>
+          <div class="li"><div class="av">考</div>
+            <div class="x">请假申请 · 周浩<small>12-12 事假 1 天</small></div>
+            <span class="tag warn">待审批</span><span class="arrow">›</span></div>
+        </div>
+
+        <div class="card-t">今日检查 · 4 项<span class="bad">22:00 前完成</span></div>
+        <div class="todo-group">
+          <div class="li" data-go="qc"><div class="av">清</div>
+            <div class="x">周清洁计划 · 后厨地面<small>每周二 · 需拍照</small></div>
+            <span class="tag bad">未完成</span><span class="arrow">›</span></div>
+          <div class="li" data-go="qc"><div class="av">清</div>
+            <div class="x">周清洁计划 · 排烟罩<small>每周二 · 需拍照</small></div>
+            <span class="tag bad">未完成</span><span class="arrow">›</span></div>
+        </div>
+
+        <div class="card-t">人事 · 1 项</div>
+        <div class="todo-group">
+          <div class="li" data-go="hr"><div class="av">证</div>
+            <div class="x">陈小燕 · 健康证 12-21 到期<small>还剩 12 天，需重新体检</small></div>
+            <span class="tag bad">紧急</span><span class="arrow">›</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 消息 ================= -->
+  <section class="screen" data-id="message">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><h2>消息</h2><span class="act">全部已读</span></div>
+      <div class="pg">
+        <div class="todo-group">
+          <div class="li"><div class="av">审</div>
+            <div class="x">费用申请已通过<small>区域经理 张伟 · 10:24</small></div><span class="tag ok">通过</span></div>
+          <div class="li"><div class="av">警</div>
+            <div class="x">食材成本率超阈值<small>昨日 31.2%，超目标 2.7 个点 · 08:05</small></div><span class="tag bad">预警</span></div>
+          <div class="li"><div class="av">通</div>
+            <div class="x">12 月新品培训已发布<small>总部运营部 · 昨天</small></div><span class="tag">通知</span></div>
+          <div class="li"><div class="av">单</div>
+            <div class="x">供应商已接单<small>中央厨房 · 昨天 17:20</small></div><span class="tag ok">接单</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 我的 ================= -->
+  <section class="screen" data-id="mine">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><h2>我的</h2><span style="width:26px"></span></div>
+      <div class="pg">
+        <div class="hero">
+          <div class="ava">陈</div>
+          <div class="nm"><b>陈店长</b><small>店长 · 霞姐瓦煲饭天河店</small></div>
+          <span style="color:#c9c6c0">›</span>
+        </div>
+        <div class="field">
+          <div class="row"><span class="k">我的门店</span><span class="v">天河店</span></div>
+          <div class="row"><span class="k">本月排班</span><span class="v">26 天 / 208 小时</span></div>
+          <div class="row"><span class="k">我的培训</span><span class="v">2 门待考</span></div>
+          <div class="row"><span class="k">设置</span><span class="v muted">消息、密码 ›</span></div>
+        </div>
+        <div class="field">
+          <div class="row"><span class="k">切换门店</span><span class="v muted">当前 1 家 ›</span></div>
+          <div class="row"><span class="k">版本</span><span class="v muted">v1.1 原型</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 营收报表 ================= -->
+  <section class="screen" data-id="revenue">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>营收报表</h2>
+        <span class="act" data-toast="已存为草稿">草稿</span></div>
+      <div class="pg">
+        <div class="field">
+          <div class="row"><span class="k">营业日期</span><span class="v">2026-12-09 周二</span></div>
+          <div class="row"><span class="k">天气</span><span class="v">多云 24° ▾</span></div>
+        </div>
+
+        <div class="card-t">日报汇总</div>
+        <div class="field">
+          <div class="row"><span class="k">折前产品总收入</span><input id="gross" value="9860" inputmode="decimal"></div>
+          <div class="row"><span class="k">折扣金额</span><input id="discount" value="880" inputmode="decimal"></div>
+          <div class="row"><span class="k">免单金额</span><input id="free" value="328" inputmode="decimal"></div>
+          <div class="row"><span class="k">产品实收营业额</span><span class="v" id="net" style="color:var(--brand);font-weight:700">8,652.00</span></div>
+        </div>
+
+        <div class="card-t">基本信息</div>
+        <div class="field">
+          <div class="row"><span class="k">账单数</span><input id="bills" value="98" inputmode="numeric"></div>
+          <div class="row"><span class="k">账单均价</span><span class="v" id="avgBill">88.29</span></div>
+          <div class="row"><span class="k">来客数</span><input id="guests" value="126" inputmode="numeric"></div>
+          <div class="row"><span class="k">客单价</span><span class="v" id="avgGuest">68.67</span></div>
+          <div class="row"><span class="k">退单金额 / 退单数</span><input value="120.00 / 2"></div>
+        </div>
+
+        <div class="card-t">支付结构 <span id="payState" class="ok">✓ 合计与实收一致</span></div>
+        <div class="field">
+          <div class="row"><span class="k">现金</span><input class="pay" value="1320" inputmode="decimal"></div>
+          <div class="row"><span class="k">微信</span><input class="pay" value="3860" inputmode="decimal"></div>
+          <div class="row"><span class="k">支付宝</span><input class="pay" value="1120" inputmode="decimal"></div>
+          <div class="row"><span class="k">美团团购</span><input class="pay" value="1240" inputmode="decimal"></div>
+          <div class="row"><span class="k">抖音团购</span><input class="pay" value="640" inputmode="decimal"></div>
+          <div class="row"><span class="k">会员卡</span><input class="pay" value="472" inputmode="decimal"></div>
+        </div>
+
+        <div class="card-t">外卖收入</div>
+        <div class="field">
+          <div class="row"><span class="k">美团外卖</span><input value="42 单 / 1,860.00" style="width:150px"></div>
+          <div class="row"><span class="k">淘宝闪购</span><input value="16 单 / 748.00" style="width:150px"></div>
+          <div class="row"><span class="k">京东外卖</span><input value="5 单 / 236.00" style="width:150px"></div>
+        </div>
+
+        <div class="card-t">备注与附件</div>
+        <div class="field">
+          <div class="row" style="align-items:flex-start"><span class="k">影响营业额因素</span>
+            <span class="v muted" style="max-width:185px;text-align:right;line-height:1.5">午市暴雨，堂食少约 15 单；晚市正常</span></div>
+          <div class="row"><span class="k">上传图片</span><span class="v muted">3 张 ›</span></div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="sum">实收合计<b id="footNet">¥8,652.00</b></div>
+        <button class="btn ghost" data-toast="已存为草稿">存草稿</button>
+        <button class="btn" data-toast="营收报表已提交，等待总部复核">提交</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 订货下单 ================= -->
+  <section class="screen" data-id="order-new">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>订货下单</h2>
+        <span class="act" data-toast="已存为草稿，可从订货下单继续">清单</span></div>
+      <div class="pg">
+        <div class="card-t" style="margin-top:0">订货类型</div>
+        <div class="field"><div class="row" style="border:0"><span class="k">分类</span><span class="v">全部物料 ▾</span></div></div>
+
+        <div class="card-t">供应商</div>
+        <div class="field"><div class="row" style="border:0"><span class="k">供货方</span><span class="v">中央厨房 ▾</span></div></div>
+
+        <div class="card-t">订货周期</div>
+        <div class="seg" data-seg="period"><span>月</span><span class="on">天</span><span>日</span></div>
+
+        <div class="card-t">预估营业额</div>
+        <div class="field"><div class="row" style="border:0"><span class="k">明日预估</span><input value="9,000.00"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin:-1px 4px 0;line-height:1.6">
+          按预估营业额与近 4 周同期销量，已给出建议量</div>
+
+        <div class="card-t">物料清单</div>
+        <div class="mats" id="mats">
+          <div class="mat" data-price="128"><div class="nm">丝苗米<small>25kg/袋 · 建议 6 袋</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">6</b><i data-step="1">+</i></div></div>
+          <div class="mat" data-price="46"><div class="nm">广式腊肠<small>1kg/包 · 建议 8 包</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">8</b><i data-step="1">+</i></div></div>
+          <div class="mat" data-price="42"><div class="nm">五花腊肉<small>1kg/包 · 建议 5 包</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">5</b><i data-step="1">+</i></div></div>
+          <div class="mat" data-price="35"><div class="nm">菜心<small>5kg/箱 · 建议 3 箱</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">4</b><i data-step="1">+</i></div></div>
+          <div class="mat" data-price="58"><div class="nm">煲仔酱油<small>5L/桶 · 建议 2 桶</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">2</b><i data-step="1">+</i></div></div>
+          <div class="mat" data-price="18"><div class="nm">外卖打包盒<small>100 个/包 · 建议 4 包</small></div>
+            <div class="stepper"><i data-step="-1">−</i><b class="qty">4</b><i data-step="1">+</i></div></div>
+        </div>
+
+        <div class="card-t">内部备注</div>
+        <div class="field"><div class="row" style="border:0"><span class="v muted">本次不订：瓦煲（在客 38 个）</span></div></div>
+      </div>
+      <div class="footer">
+        <div class="sum">合计 <span id="matCount">6</span> 项<b id="orderTotal">¥1,674.00</b></div>
+        <button class="btn" data-toast="订单已提交，等待复核">提交订单</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 订货管理 ================= -->
+  <section class="screen" data-id="order-list">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>订货管理</h2>
+        <span class="act" data-go="order-new">新建</span></div>
+      <div class="pg">
+        <div class="seg" data-seg="order">
+          <span class="on">待审核 2</span><span>复核中 0</span><span>待收货 1</span><span>已完成 12</span>
+        </div>
+
+        <div class="order">
+          <div class="top"><span>OD20261209002</span><span style="color:var(--warn);font-size:12px">待审核</span></div>
+          <div class="meta">中央厨房 · 6 个品项 · 明日 09:00 前送达<br>提交时间 12-09 21:08</div>
+          <div class="foot"><span style="color:var(--muted)">合计</span>
+            <b style="font-size:14px">¥1,674.00</b></div>
+        </div>
+        <div class="order">
+          <div class="top"><span>OD20261209001</span><span style="color:var(--warn);font-size:12px">待审核</span></div>
+          <div class="meta">中央厨房 · 3 个品项 · 明日 09:00 前送达<br>提交时间 12-09 16:40</div>
+          <div class="foot"><span style="color:var(--muted)">合计</span>
+            <b style="font-size:14px">¥486.00</b></div>
+        </div>
+        <div class="order">
+          <div class="top"><span>OD20261208003</span><span style="color:var(--ok);font-size:12px">待收货</span></div>
+          <div class="meta">中央厨房 · 8 个品项 · 预计今天 14:30 送达<br>已推送 ERP</div>
+          <div class="foot"><span style="color:var(--muted)">合计</span>
+            <b style="font-size:14px">¥2,120.00</b></div>
+        </div>
+        <div class="order" style="opacity:.65">
+          <div class="top"><span>OD20261207002</span><span style="color:var(--muted);font-size:12px">已完成</span></div>
+          <div class="meta">中央厨房 · 5 个品项 · 12-08 09:12 签收</div>
+          <div class="foot"><span style="color:var(--muted)">合计</span>
+            <b style="font-size:14px">¥1,905.00</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 费用申请 ================= -->
+  <section class="screen" data-id="expense">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>费用申请</h2>
+        <span class="act" data-toast="已存为草稿">草稿</span></div>
+      <div class="pg">
+        <div class="field">
+          <div class="row"><span class="k">报销事由</span><input value="厨房排烟维修" style="width:150px"></div>
+          <div class="row"><span class="k">申报日期</span><span class="v">2026-12-09</span></div>
+        </div>
+
+        <div class="card-t">费用明细</div>
+        <div class="field" style="padding:2px 13px 10px">
+          <div style="padding:11px 0;border-bottom:1px solid var(--line)">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
+              <span>设备采购、维修</span><b>¥680.00</b></div>
+            <div style="font-size:11px;color:var(--muted)">排烟机电机 · 1 台 × 680.00</div>
+          </div>
+          <div style="padding:11px 0">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">
+              <span>清洁用品</span><b>¥126.00</b></div>
+            <div style="font-size:11px;color:var(--muted)">去油剂 · 6 瓶 × 21.00</div>
+          </div>
+          <div style="text-align:center;font-size:12px;color:var(--brand);padding-top:6px;cursor:pointer"
+               data-toast="新增明细：选择费用类别后可填物品、数量、单价">+ 添加明细</div>
+        </div>
+
+        <div class="card-t">图片及明细</div>
+        <div class="field"><div class="row" style="border:0"><span class="k">上传凭证</span><span class="v muted">2 张 ›</span></div></div>
+
+        <div class="card-t">审批流</div>
+        <div class="todo-group">
+          <div class="li"><div class="av">店</div><div class="x">店长提交<small>12-09 21:32</small></div><span class="tag warn">待审批</span></div>
+          <div class="li"><div class="av">区</div><div class="x">区域经理 · 张伟<small>金额 &gt; 500 元需审批</small></div><span class="tag">未开始</span></div>
+          <div class="li"><div class="av">财</div><div class="x">财务复核 · 李敏<small>设备类需附发票</small></div><span class="tag">未开始</span></div>
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);margin:11px 4px;line-height:1.7">
+          提交后按「费用类别 → 核算表科目」自动归集：<br>设备维修 → O 房租及折旧 / N 杂费</div>
+      </div>
+      <div class="footer">
+        <div class="sum">合计 2 项<b>¥806.00</b></div>
+        <button class="btn ghost" data-toast="已存为草稿">存草稿</button>
+        <button class="btn" data-toast="费用申请已提交，进入区域经理审批">提交申请</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 人事异动 ================= -->
+  <section class="screen" data-id="hr">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>人事异动</h2>
+        <span class="act">12 月</span></div>
+      <div class="pg">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">本月入职</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px">3 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">人</span></div></div>
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">本月离职</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px">1 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">人</span></div></div>
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">本月离职率</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px">4.2 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">%</span></div></div>
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">健康证到期</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px;color:var(--brand)">1 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">人</span></div></div>
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">合同到期</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px">2 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">人</span></div></div>
+          <div class="field" style="margin:0;padding:11px 12px"><div style="font-size:11px;color:var(--muted)">本月生日</div>
+            <div style="font-size:19px;font-weight:700;margin-top:2px">4 <span style="font-size:10.5px;font-weight:400;color:var(--muted)">人</span></div></div>
+        </div>
+
+        <div class="card-t">待处理</div>
+        <div class="todo-group">
+          <div class="li"><div class="av">陈</div><div class="x">陈小燕 · 服务员<small>健康证 12-21 到期，需重新体检</small></div><span class="tag bad">紧急</span></div>
+          <div class="li"><div class="av">刘</div><div class="x">刘伟 · 厨师<small>劳动合同 12-31 到期，需续签</small></div><span class="tag warn">7 天</span></div>
+          <div class="li"><div class="av">黄</div><div class="x">黄敏 · 收银<small>劳动合同 01-15 到期，需续签</small></div><span class="tag">30 天</span></div>
+        </div>
+
+        <div class="card-t">本月异动</div>
+        <div class="todo-group">
+          <div class="li"><div class="av">新</div><div class="x">入职 3 人<small>陈鹏、李婷、周浩 · 已开通账号</small></div><span class="tag ok">已归档</span></div>
+          <div class="li"><div class="av">离</div><div class="x">离职 1 人<small>吴强 · 交接已完成</small></div><span class="tag ok">已归档</span></div>
+        </div>
+
+        <div class="card-t">本月生日 / 周年</div>
+        <div class="todo-group">
+          <div class="li"><div class="av">🎂</div><div class="x">生日 4 人<small>12-11 王芳、12-18 陈鹏…</small></div><span class="tag">关怀</span></div>
+          <div class="li"><div class="av">★</div><div class="x">入职周年 2 人<small>12-05 李敏（3 年）、12-20 张伟（1 年）</small></div><span class="tag">关怀</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 运营检查 ================= -->
+  <section class="screen" data-id="qc">
+    <div class="scroller">
+      <div class="status dark"><span>9:41</span><span>●●●● ⏻</span></div>
+      <div class="nav"><span class="back" data-back>‹</span><h2>今日检查</h2>
+        <span class="act" data-toast="已保存检查记录">保存</span></div>
+      <div class="pg">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 4px">
+          <span>周清洁计划 · 周二</span><span id="qcText">已完成 0 / 6</span></div>
+        <div class="progress"><i id="qcBar"></i></div>
+
+        <div class="card-t">清洁（需拍照）</div>
+        <div class="todo-group" id="qcList">
+          <label class="ck"><input type="checkbox"><span>后厨地面 &amp; 排水沟<small>每日</small></span></label>
+          <label class="ck"><input type="checkbox"><span>排烟罩 &amp; 油网<small>每周二</small></span></label>
+          <label class="ck"><input type="checkbox"><span>冷库内壁与层架<small>每周二</small></span></label>
+          <label class="ck"><input type="checkbox"><span>餐前餐后消毒记录<small>每日</small></span></label>
+        </div>
+
+        <div class="card-t">运营检查（QSC）</div>
+        <div class="todo-group">
+          <label class="ck"><input type="checkbox"><span>员工着装与健康证佩戴<small>服务</small></span></label>
+          <label class="ck"><input type="checkbox"><span>出品温度与份量抽查<small>品质</small></span></label>
+        </div>
+
+        <div class="card-t">发现问题</div>
+        <div class="field">
+          <div class="row"><span class="k">新增问题</span><span class="v muted" data-toast="可拍照并指派整改责任人">拍照上报 ›</span></div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="sum">完成度<b id="qcFoot">0%</b></div>
+        <button class="btn" data-toast="今日检查已提交，未完成项将进入明日待办">提交检查</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- tabbar -->
+  <div class="tabbar">
+    <div class="tab on" data-tab="home"><b>⌂</b>首页</div>
+    <div class="tab" data-tab="todo"><b>☑</b>待办</div>
+    <div class="tab" data-tab="message"><b>✉</b>消息</div>
+    <div class="tab" data-tab="mine"><b>☺</b>我的</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  const phone = document.getElementById('phone');
+  const screens = Array.from(document.querySelectorAll('.screen'));
+  const TABS = ['home','todo','message','mine'];
+  let stack = ['home'];
+  let toastTimer;
+
+  function show(id, push){
+    if(!document.querySelector('.screen[data-id="'+id+'"]')) return;
+    if(push !== false) stack.push(id);
+    screens.forEach(s => s.classList.toggle('active', s.dataset.id === id));
+    const sc = document.querySelector('.screen.active .scroller');
+    if(sc) sc.scrollTop = 0;
+    phone.classList.toggle('has-tab', TABS.includes(id));
+    document.querySelectorAll('.tab').forEach(t =>
+      t.classList.toggle('on', t.dataset.tab === id));
+  }
+
+  function back(){
+    if(stack.length > 1){
+      stack.pop();
+      show(stack[stack.length-1], false);
+    }
+  }
+
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  /* ---------- 营收报表计算 ---------- */
+  const $ = id => document.getElementById(id);
+  const num = v => parseFloat(String(v).replace(/[^\d.-]/g, '')) || 0;
+  const fmt = n => n.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  function calcRevenue(){
+    const net = num($('gross').value) - num($('discount').value) - num($('free').value);
+    $('net').textContent = fmt(net);
+    $('footNet').textContent = '¥' + fmt(net);
+
+    const bills = num($('bills').value), guests = num($('guests').value);
+    $('avgBill').textContent  = bills  ? fmt(net / bills)  : '—';
+    $('avgGuest').textContent = guests ? fmt(net / guests) : '—';
+
+    let pay = 0;
+    document.querySelectorAll('.pay').forEach(i => pay += num(i.value));
+    const st = $('payState');
+    const diff = Math.round((pay - net) * 100) / 100;
+    if(Math.abs(diff) < 0.01){
+      st.textContent = '✓ 合计与实收一致';
+      st.className = 'ok';
+    }else{
+      st.textContent = '✗ 差 ' + (diff > 0 ? '+' : '') + fmt(diff);
+      st.className = 'bad';
+    }
+  }
+  ['gross','discount','free','bills','guests'].forEach(id => $(id).addEventListener('input', calcRevenue));
+  document.querySelectorAll('.pay').forEach(i => i.addEventListener('input', calcRevenue));
+
+  /* ---------- 订货下单计算 ---------- */
+  function calcOrder(){
+    let total = 0, count = 0;
+    document.querySelectorAll('#mats .mat').forEach(m => {
+      const q = parseInt(m.querySelector('.qty').textContent, 10) || 0;
+      total += q * parseFloat(m.dataset.price);
+      if(q > 0) count++;
+    });
+    $('orderTotal').textContent = '¥' + fmt(total);
+    $('matCount').textContent = count;
+  }
+
+  /* ---------- 检查完成度 ---------- */
+  function calcQc(){
+    const boxes = Array.from(document.querySelectorAll('#qcList input'));
+    const done = boxes.filter(b => b.checked).length;
+    const pct = Math.round(done / boxes.length * 100);
+    $('qcText').textContent = '已完成 ' + done + ' / ' + boxes.length;
+    $('qcFoot').textContent = pct + '%';
+    $('qcBar').style.width = pct + '%';
+  }
+
+  /* ---------- 事件委托 ---------- */
+  document.addEventListener('click', function(e){
+    const goBtn = e.target.closest('[data-go]');
+    if(goBtn){ show(goBtn.dataset.go); return; }
+
+    const backBtn = e.target.closest('[data-back]');
+    if(backBtn){ back(); return; }
+
+    const tab = e.target.closest('[data-tab]');
+    if(tab){ stack = [tab.dataset.tab]; show(tab.dataset.tab, false); return; }
+
+    const step = e.target.closest('[data-step]');
+    if(step){
+      const qtyEl = step.parentElement.querySelector('.qty');
+      let v = (parseInt(qtyEl.textContent, 10) || 0) + parseInt(step.dataset.step, 10);
+      qtyEl.textContent = Math.max(0, v);
+      calcOrder();
+      return;
+    }
+
+    const segItem = e.target.closest('.seg span');
+    if(segItem){
+      segItem.parentElement.querySelectorAll('span').forEach(s => s.classList.remove('on'));
+      segItem.classList.add('on');
+      return;
+    }
+
+    const t = e.target.closest('[data-toast]');
+    if(t){ toast(t.dataset.toast); return; }
+  });
+
+  document.addEventListener('change', function(e){
+    if(e.target.matches('#qcList input')) calcQc();
+  });
+
+  calcRevenue();
+  calcOrder();
+  calcQc();
+})();
+</script>
+</body>
+</html>

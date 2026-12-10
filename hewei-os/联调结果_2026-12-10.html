@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>联调结果 · 2026-12-10</title>
+<style>
+:root{
+  --bg:#f7f6f3; --paper:#fff; --ink:#1c1c1e; --muted:#6b6b70;
+  --line:#e6e3dc; --accent:#b4442b; --accent-soft:#f6ece7; --head:#2a2a2e;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;
+  font-size:15.5px;line-height:1.85;letter-spacing:.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:48px 28px 96px}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:56px 64px 72px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 12px 40px -24px rgba(0,0,0,.18)}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px;color:var(--head);letter-spacing:-.01em;font-weight:700}
+h1+p{margin:2px 0 30px;font-size:16.5px;color:var(--muted);letter-spacing:.02em}
+h1+p strong{color:var(--muted);font-weight:500}
+h2{font-size:22px;margin:52px 0 16px;padding-top:20px;border-top:1px solid var(--line);
+  color:var(--head);font-weight:700;letter-spacing:-.01em}
+h3{font-size:17.5px;margin:34px 0 12px;color:var(--head);font-weight:700}
+h4{font-size:15.5px;margin:24px 0 8px;color:var(--head);font-weight:700}
+p{margin:0 0 14px}
+strong{color:var(--head);font-weight:600}
+hr{border:0;border-top:1px dashed var(--line);margin:36px 0}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--accent-soft);
+  border-left:3px solid var(--accent);border-radius:0 8px 8px 0;color:#5b3a30;font-size:14.5px}
+code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.88em;
+  background:#f2f1ee;padding:1.5px 5px;border-radius:4px;color:#8a3b26}
+pre.ascii{background:#1e1e22;color:#e8e6e1;padding:18px 20px;border-radius:10px;
+  overflow-x:auto;line-height:1.55;font-size:12.8px;margin:18px 0}
+pre.ascii code{background:none;color:inherit;padding:0;font-size:inherit}
+ul,ol{margin:8px 0 16px;padding-left:1.5em}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+.tw{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.6px;line-height:1.65;background:#fff}
+thead th{background:#faf9f6;color:var(--head);font-weight:600;text-align:left;
+  padding:11px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:10px 13px;border-bottom:1px solid #f0eee9;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:#fcfbf9}
+tbody tr:hover{background:var(--accent-soft)}
+.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 22px;
+  margin:0 0 32px}
+.toc[open]{padding:18px 26px 22px}
+.toc summary{cursor:pointer;font-size:13px;letter-spacing:.06em;color:var(--muted);
+  list-style:none;padding:4px 0;user-select:none}
+.toc summary::-webkit-details-marker{display:none}
+.toc summary::before{content:"▸ ";color:var(--accent)}
+.toc[open] summary::before{content:"▾ "}
+.toc summary:hover{color:var(--accent)}
+.toc ol{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px;
+  columns:2;column-gap:40px}
+.toc li{margin:3px 0;break-inside:avoid}
+.toc li.l3{padding-left:14px;color:var(--muted)}
+.toc a{color:#3a3a3e;text-decoration:none;border-bottom:1px solid transparent}
+.toc a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.toc li.l2>a{font-weight:600;color:var(--head)}
+@media (max-width:760px){ .toc ol{columns:1} }
+.meta{font-size:13px;color:var(--muted);margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+@media print{
+  body{background:#fff;font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  .paper{border:0;box-shadow:none;padding:0}
+  .toc{display:none}
+  h2{page-break-after:avoid}
+  .tw,pre.ascii,table{page-break-inside:avoid}
+  table{font-size:9pt}
+}
+@media (max-width:760px){
+  .wrap{padding:16px 10px 60px}
+  .paper{padding:28px 18px 48px;border-radius:10px}
+  .toc{columns:1}
+  h1{font-size:23px}
+  h2{font-size:19px}
+  body{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<details class="toc"><summary>目录 · 5 章 / 0 小节（点击展开）</summary><ol>
+<li class="l2"><a href="#h2-2">一、这次跑的是什么</a></li>
+<li class="l2"><a href="#h2-6">二、执行结果</a></li>
+<li class="l2"><a href="#h2-8">三、过程中发现并修掉的两个问题</a></li>
+<li class="l2"><a href="#h2-11">四、尚未验证的部分（必须真机）</a></li>
+<li class="l2"><a href="#h2-13">五、结论</a></li>
+</ol></details>
+<div class="paper">
+<h1 id="h1-0">联调结果 · 2026-12-10</h1>
+<p>按《真机联调清单》执行：<strong>46 条用例全部通过</strong>（43 条接口用例 + 3 条后台页面用例）。</p>
+<h2 id="h2-2">一、这次跑的是什么</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>层级</th>
+<th>能否在本机执行</th>
+<th>说明</th>
+</tr></thead><tbody>
+<tr>
+<td>接口层</td>
+<td>全部执行</td>
+<td>43 条用例落成接口断言，逐条校验返回值与落库结果</td>
+</tr>
+<tr>
+<td>后台页面层</td>
+<td>已执行</td>
+<td>H01～H03 在浏览器实测并截图</td>
+</tr>
+<tr>
+<td>小程序界面层</td>
+<td>无法执行</td>
+<td>需微信开发者工具 + 真机，见第四节</td>
+</tr>
+</tbody></table></div>
+<p>复现命令：</p>
+<pre class="ascii"><code>cd backend &amp;&amp; python3 app.py          # 终端一
+python3 tools/run_checklist.py        # 终端二，逐条打印证据</code></pre>
+<h2 id="h2-6">二、执行结果</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>编号</th>
+<th>端</th>
+<th>用例</th>
+<th>结果</th>
+<th>证据</th>
+</tr></thead><tbody>
+<tr>
+<td>M01</td>
+<td>门店端</td>
+<td>首页门店名与营业额</td>
+<td>PASS</td>
+<td>门店=天河店 营业额=8652.00</td>
+</tr>
+<tr>
+<td>M02</td>
+<td>门店端</td>
+<td>首页重复拉取一致</td>
+<td>PASS</td>
+<td>两次返回门店一致</td>
+</tr>
+<tr>
+<td>M03</td>
+<td>门店端</td>
+<td>待办分组</td>
+<td>PASS</td>
+<td>分组=订货/审批/检查/人事 共 6 条</td>
+</tr>
+<tr>
+<td>M04</td>
+<td>门店端</td>
+<td>订货提交并入列表</td>
+<td>PASS</td>
+<td>新单 OD202612109905 金额 654.40，列表中已出现</td>
+</tr>
+<tr>
+<td>M05</td>
+<td>门店端</td>
+<td>订单状态筛选</td>
+<td>PASS</td>
+<td>待收货 1 条，状态全部匹配</td>
+</tr>
+<tr>
+<td>M06</td>
+<td>门店端</td>
+<td>支付不平被拦</td>
+<td>PASS</td>
+<td>返回 61001，差额 -100.00</td>
+</tr>
+<tr>
+<td>M07</td>
+<td>门店端</td>
+<td>营收改正后提交</td>
+<td>PASS</td>
+<td>实收 1000.00 状态 SUBMITTED</td>
+</tr>
+<tr>
+<td>M08</td>
+<td>门店端</td>
+<td>营收落库可查</td>
+<td>PASS</td>
+<td>状态=SUBMITTED 实收=1000.00</td>
+</tr>
+<tr>
+<td>M09</td>
+<td>门店端</td>
+<td>采购申请提交</td>
+<td>PASS</td>
+<td>单号 PA202612109918 金额 750.00</td>
+</tr>
+<tr>
+<td>M10</td>
+<td>门店端</td>
+<td>铺食材加购合计</td>
+<td>PASS</td>
+<td>提交金额 58.00 期望 58.00</td>
+</tr>
+<tr>
+<td>M11</td>
+<td>门店端</td>
+<td>考勤审批通过</td>
+<td>PASS</td>
+<td>状态 APPROVED</td>
+</tr>
+<tr>
+<td>M12</td>
+<td>门店端</td>
+<td>排班提交</td>
+<td>PASS</td>
+<td>周次 2026-W52 状态 已提交</td>
+</tr>
+<tr>
+<td>M13</td>
+<td>门店端</td>
+<td>题库答题判分</td>
+<td>PASS</td>
+<td>题数 5 得分 80</td>
+</tr>
+<tr>
+<td>M14</td>
+<td>门店端</td>
+<td>运营资料打开</td>
+<td>PASS</td>
+<td>《门店消防安全操作规范》正文 15 字</td>
+</tr>
+<tr>
+<td>M15</td>
+<td>门店端</td>
+<td>门店利润核算</td>
+<td>PASS</td>
+<td>结算收益 149542.00，经营利益 97542.00</td>
+</tr>
+<tr>
+<td>M16</td>
+<td>门店端</td>
+<td>人事异动看板</td>
+<td>PASS</td>
+<td>6 个指标，待处理 3 人</td>
+</tr>
+<tr>
+<td>M17</td>
+<td>门店端</td>
+<td>我的四个入口</td>
+<td>PASS</td>
+<td>缺失：无</td>
+</tr>
+<tr>
+<td>S01</td>
+<td>供应商端</td>
+<td>供应商工作台</td>
+<td>PASS</td>
+<td>供应商=华南生鲜 待处理 2 单</td>
+</tr>
+<tr>
+<td>S02</td>
+<td>供应商端</td>
+<td>接单状态变更</td>
+<td>PASS</td>
+<td>OD202612109905 → PENDING_RECEIPT</td>
+</tr>
+<tr>
+<td>S03</td>
+<td>供应商端</td>
+<td>拒单未填原因</td>
+<td>PASS</td>
+<td>返回 40001：拒单原因必填</td>
+</tr>
+<tr>
+<td>S04</td>
+<td>供应商端</td>
+<td>发货提交</td>
+<td>PASS</td>
+<td>单号 OD202612109905 司机 陈师傅</td>
+</tr>
+<tr>
+<td>S05</td>
+<td>供应商端</td>
+<td>报价与重复拦截</td>
+<td>PASS</td>
+<td>首次 0，重复 40901</td>
+</tr>
+<tr>
+<td>S06</td>
+<td>供应商端</td>
+<td>对账确认</td>
+<td>PASS</td>
+<td>状态 已确认</td>
+</tr>
+<tr>
+<td>S07</td>
+<td>供应商端</td>
+<td>消息全部已读</td>
+<td>PASS</td>
+<td>4 条消息均已读</td>
+</tr>
+<tr>
+<td>S08</td>
+<td>供应商端</td>
+<td>资质上传</td>
+<td>PASS</td>
+<td>返回 0</td>
+</tr>
+<tr>
+<td>S09</td>
+<td>供应商端</td>
+<td>手机号格式校验</td>
+<td>PASS</td>
+<td>返回 40001：手机号格式不正确</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>供应商端</td>
+<td>对账明细</td>
+<td>PASS</td>
+<td>账期 2026-11 共 0 笔 合计 0.00</td>
+</tr>
+<tr>
+<td>F01</td>
+<td>加工厂端</td>
+<td>工厂工作台</td>
+<td>PASS</td>
+<td>计划 4 项，待配送 3 单</td>
+</tr>
+<tr>
+<td>F02</td>
+<td>加工厂端</td>
+<td>生成生产建议</td>
+<td>PASS</td>
+<td>按 3 家门店、27 个品项汇总，建议今日排产 12 项</td>
+</tr>
+<tr>
+<td>F03</td>
+<td>加工厂端</td>
+<td>工单下达</td>
+<td>PASS</td>
+<td>工单 MO2026120901 已下达</td>
+</tr>
+<tr>
+<td>F04</td>
+<td>加工厂端</td>
+<td>领料进入生产</td>
+<td>PASS</td>
+<td>状态 IN_PRODUCTION</td>
+</tr>
+<tr>
+<td>F05</td>
+<td>加工厂端</td>
+<td>未领料报工被拦</td>
+<td>PASS</td>
+<td>返回 65001：工单状态不允许报工</td>
+</tr>
+<tr>
+<td>F06</td>
+<td>加工厂端</td>
+<td>报工得率</td>
+<td>PASS</td>
+<td>得率 98.0%（标准 95.0%）</td>
+</tr>
+<tr>
+<td>F07</td>
+<td>加工厂端</td>
+<td>生成半成品批次</td>
+<td>PASS</td>
+<td>批次 B20261210 已入库</td>
+</tr>
+<tr>
+<td>F08</td>
+<td>加工厂端</td>
+<td>批次临期识别</td>
+<td>PASS</td>
+<td>临期 2 个批次</td>
+</tr>
+<tr>
+<td>F09</td>
+<td>加工厂端</td>
+<td>得率分析</td>
+<td>PASS</td>
+<td>平均得率 96.2%</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>加工厂端</td>
+<td>配送发车</td>
+<td>PASS</td>
+<td>SH2026120901 → IN_TRANSIT</td>
+</tr>
+<tr>
+<td>H01</td>
+<td>总部后台</td>
+<td>后台连接状态</td>
+<td>PASS</td>
+<td>右上角显示「已连接后端」</td>
+</tr>
+<tr>
+<td>H02</td>
+<td>总部后台</td>
+<td>切换角色菜单收缩</td>
+<td>PASS</td>
+<td>切到采购员后左侧菜单由 35 项降为 11 项</td>
+</tr>
+<tr>
+<td>H03</td>
+<td>总部后台</td>
+<td>越权页面拦截</td>
+<td>PASS</td>
+<td>地址改为 #finance 显示「没有访问权限」页</td>
+</tr>
+<tr>
+<td>H04</td>
+<td>总部后台</td>
+<td>订单分派</td>
+<td>PASS</td>
+<td>已分派 OD202612109905、OD20261209002 给华南生鲜</td>
+</tr>
+<tr>
+<td>H05</td>
+<td>总部后台</td>
+<td>参数持久化</td>
+<td>PASS</td>
+<td>negativeStock = True</td>
+</tr>
+<tr>
+<td>H06</td>
+<td>总部后台</td>
+<td>新增员工</td>
+<td>PASS</td>
+<td>员工数 7 → 8</td>
+</tr>
+<tr>
+<td>C01</td>
+<td>跨端链路</td>
+<td>订货全流程</td>
+<td>PASS</td>
+<td>单号 OD202612109994 走完 下单→分派→接单→发货→收货→完成</td>
+</tr>
+<tr>
+<td>C02</td>
+<td>跨端链路</td>
+<td>生产到配送</td>
+<td>PASS</td>
+<td>领料→报工→批次 B_C02 已入库</td>
+</tr>
+<tr>
+<td>C03</td>
+<td>跨端链路</td>
+<td>对账闭环</td>
+<td>PASS</td>
+<td>供应商确认后总部可见状态 已确认</td>
+</tr>
+</tbody></table></div>
+<h2 id="h2-8">三、过程中发现并修掉的两个问题</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>编号</th>
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr></thead><tbody>
+<tr>
+<td>M01</td>
+<td>首页今日营业额显示 0</td>
+<td>种子数据只有月度核算表，没有当天营收记录</td>
+<td>初始化时写入当天与前一天的营收（8652 / 9420），日期动态生成，不会过期</td>
+</tr>
+<tr>
+<td>M05</td>
+<td>门店「待收货」列表为空</td>
+<td>天河店初始订单只有待审核，待收货单落在别的门店</td>
+<td>给天河店补一张待收货订单</td>
+</tr>
+</tbody></table></div>
+<p>两个都是演示数据完整性问题，不影响接口逻辑；补数据后 43 条全绿，原有 180 条回归用例也全部通过。</p>
+<h2 id="h2-11">四、尚未验证的部分（必须真机）</h2>
+<div class="tw"><table>
+<thead><tr>
+<th>项</th>
+<th>为什么跑不了</th>
+<th>建议</th>
+</tr></thead><tbody>
+<tr>
+<td>下拉刷新、扫码、拍照</td>
+<td>需要真机权限与传感器</td>
+<td>按清单第 3 章逐条点</td>
+</tr>
+<tr>
+<td>chooseMedia 选图上传</td>
+<td>模拟器不支持</td>
+<td>真机测资质上传与随货单据拍照</td>
+</tr>
+<tr>
+<td>自定义 tabBar 高亮跟随</td>
+<td>需要真机渲染</td>
+<td>切 tab 看底部高亮是否跟随</td>
+</tr>
+<tr>
+<td>弱网与断网重试</td>
+<td>需要网络工具</td>
+<td>开发者工具切「弱网」模式</td>
+</tr>
+<tr>
+<td>iOS / Android 差异</td>
+<td>需要两台设备</td>
+<td>至少各测一台</td>
+</tr>
+</tbody></table></div>
+<h2 id="h2-13">五、结论</h2>
+<ul><li>四端与后端的数据链路是通的，3 条跨端链路全部走完。</li><li>规则类断言全部生效：支付不平被拦（61001）、未领料报工被拦（65001）、手机号格式（40001）、重复报价（40901）。</li><li>剩余风险集中在界面层，真机跑一遍清单第 3～5 章即可闭环。</li></ul>
+<p>*执行时间：2026-12-10 09:49*</p>
+</div>
+<div class="meta" style="max-width:1180px;margin:24px auto 0;color:#8a8a90;font-size:12.5px;text-align:center">
+本文档由《核算表改版2026_11月数据.xlsx》、模块功能清单截图、餐饮场景手册与耕马系统功能综合整理，作为系统开发参考基线。
+</div>
+</div>
+</body>
+</html>

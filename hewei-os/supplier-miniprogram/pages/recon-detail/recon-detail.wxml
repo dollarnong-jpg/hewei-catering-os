@@ -1,0 +1,30 @@
+<nav-bar title="对账明细" />
+
+<view class="page pg">
+  <view class="card summary">
+    <view class="s-l">
+      <text class="s-period">{{period}} 对账单</text>
+      <text class="s-count">共 {{list.length}} 笔订单</text>
+    </view>
+    <text class="s-total">¥{{total}}</text>
+  </view>
+
+  <view class="card-title">按单据逐笔核对</view>
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="no">
+      <view class="av">单</view>
+      <view class="x">
+        <text class="t">{{item.no}}</text>
+        <text class="s">{{item.createdAt}} · {{item.items}} 个品项</text>
+      </view>
+      <view class="right">
+        <text class="amt">¥{{item.amount}}</text>
+        <text class="tag {{item.status === 'COMPLETED' ? 'ok' : 'blue'}}">{{item.statusText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">该账期没有订单</view>
+
+  <view class="tips">对账金额按已审核订单汇总；差异通常来自退货单与质量扣款，可回到对账页发起申诉。</view>
+</view>

@@ -1,0 +1,46 @@
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx;
+}
+
+.s-l {
+  flex: 1;
+}
+
+.s-period {
+  display: block;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.s-count {
+  display: block;
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+}
+
+.s-total {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.item .right {
+  text-align: right;
+}
+
+.amt {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 16rpx 8rpx 0;
+}

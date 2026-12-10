@@ -1,0 +1,28 @@
+<nav-bar title="会员与储值" />
+
+<view class="page pg">
+  <view class="stats">
+    <view class="stat" wx:for="{{stats}}" wx:key="label">
+      <text class="l">{{item.label}}</text>
+      <view class="n">{{item.value}}<text class="u">{{item.unit}}</text></view>
+    </view>
+  </view>
+
+  <view class="card-title">门店会员</view>
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="id"
+          data-name="{{item.name}}" data-level="{{item.level}}" data-balance="{{item.balance}}"
+          bindtap="onMember">
+      <view class="av">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}} · {{item.level}}</text>
+        <text class="s">储值 ¥{{item.balance}} · 最近 {{item.lastVisit}}</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">本店暂无会员</view>
+
+  <view class="tips">储值消费跨店通用；多店储值结算由总部按月归集。</view>
+</view>

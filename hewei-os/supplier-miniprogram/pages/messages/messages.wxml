@@ -1,0 +1,20 @@
+<nav-bar title="消息" right-text="全部已读" bind:right="onReadAll" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="id"
+          data-id="{{item.id}}" data-title="{{item.title}}" bindtap="onItem">
+      <view class="av {{item.read ? 'read' : ''}}">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.title}}</text>
+        <text class="s">{{item.body}}</text>
+      </view>
+      <text class="tag {{item.tagType}}">{{item.tag}}</text>
+      <view class="unread" wx:if="{{!item.read}}"></view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!list.length}}">暂无消息</view>
+
+  <view class="tips">接单提醒、对账通知、询价与资质到期都会推到这里。</view>
+</view>

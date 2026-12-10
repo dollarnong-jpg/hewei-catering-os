@@ -1,0 +1,29 @@
+.order {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.o-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.o-no {
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.o-product {
+  font-size: 27rpx;
+  font-weight: 600;
+  margin-top: 10rpx;
+}
+
+.o-meta {
+  font-size: 21rpx;
+  color: var(--muted);
+  margin: 6rpx 0 14rpx;
+}

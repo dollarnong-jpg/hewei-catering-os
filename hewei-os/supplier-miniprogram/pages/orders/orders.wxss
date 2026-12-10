@@ -1,0 +1,42 @@
+.order {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx 26rpx;
+  margin-bottom: 16rpx;
+}
+
+.o-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.o-no {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.o-meta {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+}
+
+.o-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx dashed var(--line);
+}
+
+.o-amt {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.o-time {
+  font-size: 20rpx;
+  color: var(--muted);
+}

@@ -1,0 +1,44 @@
+<nav-bar title="我的" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="hero">
+    <view class="ava">{{supplier.initial}}</view>
+    <view class="nm">
+      <text class="n">{{supplier.name}}</text>
+      <text class="r">{{supplier.level}} · {{supplier.contact}} · 合作自 {{supplier.since}}</text>
+    </view>
+    <text class="arrow">›</text>
+  </view>
+
+  <view class="card-title">本月绩效</view>
+  <view class="perf">
+    <view class="p-item" wx:for="{{performance}}" wx:key="label">
+      <text class="p-value">{{item.value}}</text>
+      <text class="p-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">资质与证照</view>
+  <view class="list">
+    <view class="item" wx:for="{{qualifications}}" wx:key="name"
+          data-name="{{item.name}}" data-status="{{item.status}}" bindtap="onQual">
+      <view class="av">证</view>
+      <view class="x">
+        <text class="t">{{item.name}}</text>
+        <text class="s">有效期至 {{item.expire}}</text>
+      </view>
+      <text class="tag {{item.status === '有效' ? 'ok' : 'warn'}}">{{item.status}}</text>
+    </view>
+  </view>
+
+  <view class="card-title">更多</view>
+  <view class="card">
+    <view class="cell" wx:for="{{menus}}" wx:key="label"
+          data-target="{{item.target}}" data-tip="{{item.tip}}" bindtap="onMenu">
+      <text class="k">{{item.label}}</text>
+      <text class="v muted">›</text>
+    </view>
+  </view>
+
+  <view class="logout" bindtap="onLogout">退出登录</view>
+</view>

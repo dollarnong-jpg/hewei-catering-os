@@ -1,0 +1,29 @@
+<nav-bar title="对账" />
+
+<view class="page pg">
+  <view class="card" wx:for="{{list}}" wx:key="period">
+    <view class="r-head" data-period="{{item.period}}" bindtap="onDetail">
+      <view>
+        <text class="r-period">{{item.period}} 对账单</text>
+        <text class="r-date">对账日 {{item.date}}</text>
+      </view>
+      <text class="tag {{item.status === '待确认' ? 'warn' : 'ok'}}">{{item.status}}</text>
+    </view>
+    <view class="r-body">
+      <view class="r-row"><text class="k">应付金额</text><text class="v big">¥{{item.amount}}</text></view>
+      <view class="r-row"><text class="k">差异金额</text>
+        <text class="v" style="color:{{item.diff === '0.00' ? '#8e8e96' : '#b3261e'}}">{{item.diff}}</text></view>
+    </view>
+    <view class="r-foot" wx:if="{{item.status === '待确认'}}">
+      <button class="btn ghost sm" data-period="{{item.period}}" bindtap="onDispute">有差异</button>
+      <button class="btn sm" data-period="{{item.period}}" bindtap="onConfirm">确认无误</button>
+    </view>
+    <view class="r-foot" wx:else>
+      <button class="btn ghost sm" data-period="{{item.period}}" bindtap="onDetail">查看明细</button>
+    </view>
+  </view>
+
+  <view class="tips">
+    对账单由采购方按账期生成；如有差异请在对账日内提出申诉，逾期视为确认。
+  </view>
+</view>

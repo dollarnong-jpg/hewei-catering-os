@@ -1,0 +1,48 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.detail-card {
+  padding: 4rpx 26rpx 16rpx;
+}
+
+.detail {
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.d-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 25rpx;
+  margin-bottom: 8rpx;
+}
+
+.d-amt {
+  font-weight: 600;
+}
+
+.d-txt {
+  font-size: 21rpx;
+  color: var(--muted);
+}
+
+.add {
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--brand);
+  padding: 20rpx 0 10rpx;
+}
+
+.note {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 20rpx 8rpx 0;
+  white-space: pre-line;
+}
+
+.footer-bar .btn {
+  margin-left: 14rpx;
+  padding: 0 30rpx;
+}

@@ -1,0 +1,61 @@
+.page {
+  padding-bottom: 200rpx;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 26rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.l-x {
+  flex: 1;
+}
+
+.l-n {
+  display: block;
+  font-size: 26rpx;
+}
+
+.l-s {
+  display: block;
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 4rpx;
+}
+
+.l-amt {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 20rpx 8rpx;
+  font-size: 24rpx;
+  color: var(--muted);
+}
+
+.t-amt {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tips {
+  font-size: 21rpx;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 10rpx 8rpx 0;
+}
+
+.footer-bar .btn {
+  flex: 1;
+}

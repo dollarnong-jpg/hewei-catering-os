@@ -1,0 +1,18 @@
+<nav-bar title="询价" show-back="{{false}}" />
+
+<view class="page pg">
+  <view class="quote" wx:for="{{list}}" wx:key="no" data-no="{{item.no}}" bindtap="onQuote">
+    <view class="q-top">
+      <text class="q-title">{{item.title}}</text>
+      <text class="tag {{item.status === '待报价' ? 'warn' : (item.status === '已中标' ? 'ok' : 'blue')}}">{{item.status}}</text>
+    </view>
+    <view class="q-meta">{{item.no}} · {{item.items}} 个品项</view>
+    <view class="q-meta">截止 {{item.deadline}}</view>
+    <view class="q-foot">
+      <text class="q-hint">{{item.status === '待报价' ? '待你报价' : (item.status === '已中标' ? '恭喜中标' : '已提交，等待结果')}}</text>
+      <text class="q-go">查看 ›</text>
+    </view>
+  </view>
+
+  <view class="tips">报价提交后不可修改；同一品项按最低价中标，请如实填写可供数量。</view>
+</view>

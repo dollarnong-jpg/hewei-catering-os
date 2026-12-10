@@ -1,0 +1,41 @@
+<nav-bar title="待办" show-back="{{false}}" right-text="全部已读" bind:right="onReadAll" />
+
+<view class="page pg">
+  <view class="seg">
+    <view
+      class="seg-item {{activeTab === index ? 'on' : ''}}"
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      data-index="{{index}}"
+      bindtap="onTab"
+    >{{item}}</view>
+  </view>
+
+  <block wx:for="{{sections}}" wx:key="title">
+    <view class="card-title">
+      <text>{{item.title}}</text>
+      <text class="{{item.noteTone === 'bad' ? 'bad' : ''}}">{{item.note}}</text>
+    </view>
+    <view class="list">
+      <view
+        class="item"
+        wx:for="{{item.items}}"
+        wx:for-item="row"
+        wx:key="title"
+        data-target="{{row.target}}"
+        data-tip="{{row.tip}}"
+        bindtap="onItem"
+      >
+        <view class="av">{{row.av}}</view>
+        <view class="x">
+          <text class="t">{{row.title}}</text>
+          <text class="s" wx:if="{{row.sub}}">{{row.sub}}</text>
+        </view>
+        <text class="tag {{row.tagType}}">{{row.tag}}</text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="empty" wx:if="{{!sections.length}}">暂无待办</view>
+</view>

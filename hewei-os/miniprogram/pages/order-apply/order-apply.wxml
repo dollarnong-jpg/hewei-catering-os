@@ -1,0 +1,28 @@
+<nav-bar title="采购申请" />
+
+<view class="page pg">
+  <view class="card-title">申请类型</view>
+  <view class="seg">
+    <view class="seg-item {{type === item ? 'on' : ''}}" wx:for="{{types}}" wx:key="*this"
+          data-value="{{item}}" bindtap="onType">{{item}}</view>
+  </view>
+
+  <view class="card">
+    <view class="cell">
+      <text class="k">申请事由</text>
+      <input value="{{reason}}" data-field="reason" bindinput="onInput" placeholder="例：排烟机故障需维修" />
+    </view>
+    <view class="cell">
+      <text class="k">预算金额</text>
+      <input type="digit" value="{{amount}}" data-field="amount" bindinput="onInput" placeholder="0.00" />
+    </view>
+  </view>
+
+  <view class="tips">
+    临时采购用于计划外物料，提交后进入区域经理审批；紧急采购会同时通知采购部。
+  </view>
+</view>
+
+<view class="footer-bar">
+  <button class="btn" bindtap="onSubmit">提交申请</button>
+</view>

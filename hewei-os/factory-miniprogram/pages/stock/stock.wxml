@@ -1,0 +1,20 @@
+<nav-bar title="半成品库存" />
+
+<view class="page pg">
+  <view class="list">
+    <view class="item" wx:for="{{list}}" wx:key="batch"
+          data-name="{{item.name}}" data-batch="{{item.batch}}" bindtap="onBatch">
+      <view class="av">{{item.initial}}</view>
+      <view class="x">
+        <text class="t">{{item.name}}</text>
+        <text class="s">{{item.batch}} · 有效期至 {{item.expire}}</text>
+      </view>
+      <text class="qty">{{item.qty}}</text>
+      <text class="tag {{item.status === '临期' ? 'warn' : 'ok'}}">{{item.status}}</text>
+    </view>
+  </view>
+
+  <view class="tips">
+    半成品按批次管理，临期批次优先配送；过期批次需走报损流程，不能直接发货。
+  </view>
+</view>
