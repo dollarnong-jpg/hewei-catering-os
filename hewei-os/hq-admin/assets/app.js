@@ -1,6 +1,6 @@
 /* 总部运营后台 · 零依赖单页应用 */
 (function () {
-  const D = window.DATA
+  let D = window.SEED
 
   /* ---------------- 基础工具 ---------------- */
   const $ = (s, r) => (r || document).querySelector(s)
@@ -188,9 +188,12 @@
   function table(cols, rows, numCols) {
     const isNum = i => (numCols || []).indexOf(i) >= 0
     const head = cols.map((c, i) => '<th class="' + (isNum(i) ? 'num' : '') + '">' + c + '</th>').join('')
-    const body = rows.map(r =>
-      '<tr>' + r.map((v, i) => '<td class="' + (isNum(i) ? 'num' : '') + '">' + v + '</td>').join('') + '</tr>'
-    ).join('')
+    const body = rows.length
+      ? rows.map(r =>
+          '<tr>' + r.map((v, i) => '<td class="' + (isNum(i) ? 'num' : '') + '">' + v + '</td>').join('') + '</tr>'
+        ).join('')
+      : '<tr><td colspan="' + cols.length + '" style="text-align:center;color:#8b93a1;padding:44px 12px;font-size:13px">' +
+        '还没有数据 · 点击右上角的「新建」开始录入</td></tr>'
     return '<div class="table-wrap"><table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>'
   }
 
@@ -216,12 +219,20 @@
     return card(title, sub, actions, (filters ? filterBar(filters) : '') + table(cols, rows, numCols))
   }
 
+  function stepRow(no, title, desc, page, btnText) {
+    return '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #e6e9ee;border-radius:10px">' +
+      '<div style="width:28px;height:28px;border-radius:50%;background:#17352a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto">' + no + '</div>' +
+      '<div style="flex:1"><div style="font-weight:600;color:#17352a">' + title + '</div>' +
+      '<div style="color:#8b93a1;font-size:12px">' + desc + '</div></div>' +
+      '<button class="btn sm primary" data-act="go" data-page="' + page + '">' + btnText + '</button></div>'
+  }
+
   function btn(text, msg, primary) {
     return '<button class="btn sm ' + (primary ? ' primary' : '') + '" data-act="toast" data-msg="' + msg + '">' + text + '</button>'
   }
 
   /* ---------------- 演示数据的增删改 ---------------- */
-  const LS_KEY = 'duoduo-demo-v2'
+  const LS_KEY = 'duoduo-demo-v3'
 
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
@@ -230,15 +241,22 @@
   function restore() {
     try {
       const raw = localStorage.getItem(LS_KEY)
-      if (!raw) return
+      if (!raw) return false
       const saved = JSON.parse(raw)
-      Object.keys(saved).forEach(k => { if (k in D) D[k] = saved[k] })
-    } catch (e) {}
+      D = Object.assign(window.BLANK(), saved)
+      return true
+    } catch (e) { return false }
   }
 
   function resetDemo() {
-    if (!window.confirm('确定把演示数据恢复成初始状态？本地改动会丢失。')) return
+    if (!window.confirm('确定清空所有业务数据，从零开始？本地改动会丢失。')) return
     try { localStorage.removeItem(LS_KEY) } catch (e) {}
+    location.reload()
+  }
+
+  function loadSeed() {
+    if (!window.confirm('载入完整演示数据？会覆盖当前数据。')) return
+    try { localStorage.setItem(LS_KEY, JSON.stringify(window.SEED)) } catch (e) {}
     location.reload()
   }
 
@@ -247,7 +265,7 @@
       name: '成本卡', list: () => D.boms,
       fields: [
         { k: 'code', label: '成本卡编码', ph: 'B006', required: true },
-        { k: 'dish', label: '菜品 / 半成品', required: true },
+        { k: 'dish', label: '菜品 / 半成品', type: 'select', options: () => D.dishes.length ? D.dishes.map(d => d.name) : ['请先到菜品档案新建菜品'] },
         { k: 'scope', label: '范围', type: 'select', options: ['集团版', '门店版', '半成品'] },
         { k: 'version', label: '版本', ph: 'v1' },
         { k: 'cost', label: '成本（元）', type: 'number', ph: '0.00' },
@@ -495,8 +513,9 @@
       const v = rec[f.k] != null ? rec[f.k] : ''
       let input
       if (f.type === 'select') {
+        const opts = typeof f.options === 'function' ? f.options() : f.options
         input = '<select class="input" id="f_' + f.k + '">' +
-          f.options.map(o => '<option' + (String(v) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>'
+          opts.map(o => '<option' + (String(v) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>'
       } else {
         const t = f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text')
         input = '<input class="input" id="f_' + f.k + '" type="' + t + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '">'
@@ -579,6 +598,10 @@
 
   /* ---------------- 图表 ---------------- */
   function lineChart(values, labels) {
+    if (!values || values.length < 2) {
+      return '<div style="height:240px;display:flex;align-items:center;justify-content:center;color:#8b93a1;font-size:13px">' +
+        '暂无趋势数据 · 录入营收后显示</div>'
+    }
     const w = 760, h = 240, pl = 52, pr = 16, pt = 18, pb = 30
     const max = Math.max.apply(null, values)
     const min = Math.min.apply(null, values)
@@ -633,6 +656,19 @@
 
   /* ================= 概览 ================= */
   function pageDashboard() {
+    if (!D.stores.length) {
+      return '<div class="card"><div class="card-b" style="padding:40px 32px">' +
+        '<div style="font-size:18px;font-weight:700;color:#17352a;margin-bottom:8px">开始使用 ' +
+        (D.org.name ? esc(D.org.name) : '') + '</div>' +
+        '<div style="color:#6b7a74;font-size:13.5px;line-height:1.9;max-width:640px">' +
+        '系统还没有门店，所以看不到经营数据。按下面的顺序录入，首页会自动生成经营看板。</div>' +
+        '<div style="margin-top:22px;display:grid;gap:12px;max-width:680px">' +
+        stepRow('1', '新建门店', '填写门店编码、名称、区域、店长', 'stores', '去建门店') +
+        stepRow('2', '建菜品与成本卡', '先建菜品档案，再录 BOM 成本卡', 'products', '去建菜品') +
+        stepRow('3', '维护供应商', '采购、订货、对账都要用到', 'suppliers', '去建供应商') +
+        stepRow('4', '录入员工', '排班、考勤、薪资的前提', 'staff', '去录员工') +
+        '</div></div></div>'
+    }
     const kpi = D.kpi.map(k =>
       '<div class="kpi"><div class="label">' + k.label + '</div>' +
       '<div class="value">' + k.value + '<small>' + k.unit + '</small></div>' +
@@ -670,14 +706,18 @@
         '<div class="card"><div class="card-h"><h3>营业额趋势</h3><span class="sub">近 30 天 · 单位：元</span></div>' +
           '<div class="card-b" style="padding:10px 8px 4px">' + lineChart(D.trend.revenue, D.trend.labels) + '</div></div>' +
         '<div class="card"><div class="card-h"><h3>成本结构</h3><span class="sub">占营业额</span></div>' +
-          '<div class="card-b" style="display:flex;gap:18px;align-items:center">' +
-          '<div>' + donut(cost) + '</div><div style="flex:1">' + legend + '</div></div></div>' +
+          (D.trend.revenue.length
+            ? '<div class="card-b" style="display:flex;gap:18px;align-items:center">' +
+              '<div>' + donut(cost) + '</div><div style="flex:1">' + legend + '</div></div>'
+            : '<div class="card-b"><div class="empty">录入营收和费用后，这里显示成本结构</div></div>') + '</div>' +
       '</div>' +
       '<div class="grid grid-2">' +
         '<div class="card"><div class="card-h"><h3>门店营业额排名</h3><span class="sub">本月</span>' +
           '<div class="right"><button class="btn sm" data-act="go" data-page="stores">全部门店</button></div></div>' +
-          '<div class="card-b"><div class="bars">' + bars + '</div></div></div>' +
-        '<div class="card"><div class="card-h"><h3>异常预警</h3><span class="sub">5 条</span>' +
+          '<div class="card-b">' + (D.ranking.length
+            ? '<div class="bars">' + bars + '</div>'
+            : '<div class="empty">还没有门店营业额 · 录入营收后显示排名</div>') + '</div></div>' +
+        '<div class="card"><div class="card-h"><h3>异常预警</h3><span class="sub">' + D.alerts.length + ' 条</span>' +
           '<div class="right"><button class="btn sm" data-act="toast" data-msg="已全部标记已读">全部标记已读</button></div></div>' +
           '<div class="card-b tight">' + alerts + '</div></div>' +
       '</div>'
@@ -1058,7 +1098,7 @@
 
   /* ================= 数据 ================= */
   function pageMargin() {
-    const maxContrib = Math.max.apply(null, D.margin.map(m => parseInt(m.contrib.replace(/,/g, ''), 10)))
+    const maxContrib = Math.max.apply(null, [1].concat(D.margin.map(m => parseInt(String(m.contrib).replace(/,/g, ''), 10) || 0)))
     const rows = D.margin.map(m => [
       '<span class="name">' + m.dish + '</span>',
       m.price.toFixed(2), m.cost.toFixed(2), m.gross.toFixed(2), m.rate, fmt(m.qty),
@@ -1128,9 +1168,12 @@
       '</div></div></div>' +
       '<div class="card" style="margin-top:16px"><div class="card-h"><h3>演示数据</h3>' +
       '<span class="sub">你在本页的增删改会保存在这台电脑的浏览器里</span>' +
-      '<div class="right"><button class="btn" data-act="reset-demo">恢复初始数据</button></div></div>' +
+      '<div class="right">' +
+      '<button class="btn" data-act="load-seed">载入演示数据</button>' +
+      '<button class="btn" data-act="reset-demo">清空所有数据</button></div></div>' +
       '<div class="card-b" style="color:#4a5160;line-height:1.9">' +
-      '新建、编辑、删除、审批的结果都会记住，刷新不会丢。换一台电脑或换浏览器会回到初始演示数据。' +
+      '你的增删改会保存在这台电脑的浏览器里，刷新不会丢。<br>' +
+      '「清空所有数据」会回到空白系统，从建品牌重新开始；「载入演示数据」会填满示例门店与单据。' +
       '</div></div>'
   }
 
@@ -1504,7 +1547,8 @@
       if (!items.length) return ''
       return '<div class="nav-group"><div class="nav-label">' + g.group + '</div>' +
         items.map(it =>
-          '<div class="nav-item ' + (state.page === it.id ? 'active' : '') + '" data-act="go" data-page="' + it.id + '">' +
+          '<div class="nav-item ' + (state.page === it.id ? 'active' : '') + '" data-act="go" data-page="' + it.id + '"' +
+          ' data-tip="' + esc(it.label + '：' + (SUBTITLES[it.id] || TITLES[it.id] || '')) + '">' +
           '<span class="ico">' + it.icon + '</span><span>' + it.label + '</span>' +
           (it.badge ? '<span class="badge">' + it.badge + '</span>' : '') + '</div>'
         ).join('') + '</div>'
@@ -1514,6 +1558,11 @@
 
   function render() {
     renderNav()
+    const bn = $('.brand .name')
+    if (bn) bn.textContent = D.org.name || '总部运营后台'
+    const foot = $('.side-foot')
+    if (foot) foot.innerHTML = (D.org.region || '未设置区域') + ' · ' + D.stores.length + ' 家门店<br>' +
+      (D.org.month ? '启用月份 ' + D.org.month : '待建立基础资料')
     const perm = PAGE_PERMS[state.page]
     if (!can(perm)) {
       const first = allowedPages()[0]
@@ -1529,8 +1578,12 @@
         '</div></div>'
       return
     }
-    $('#crumb').innerHTML = '<b>' + TITLES[state.page] + '</b>' + (SUBTITLES[state.page] || '')
+    const sub = state.page === 'dashboard'
+      ? (D.org.region || '未设置区域') + ' · ' + D.stores.length + ' 家门店' + (D.org.month ? ' · ' + D.org.month : '')
+      : (SUBTITLES[state.page] || '')
+    $('#crumb').innerHTML = '<b>' + TITLES[state.page] + '</b>' + sub
     $('#view').innerHTML = PAGES[state.page]()
+    decorateTips()
   }
 
   function go(page) {
@@ -1548,6 +1601,7 @@
     $('#drawerFoot').innerHTML = footHtml || '<button class="btn" data-act="close-drawer">关闭</button>'
     $('#drawer').classList.add('show')
     $('#overlay').classList.add('show')
+    decorateTips()
   }
 
   function closeDrawer() {
@@ -1561,12 +1615,86 @@
     $('#modalFoot').innerHTML = footHtml
     $('#modal').classList.add('show')
     $('#overlay').classList.add('show')
+    decorateTips()
   }
 
   function closeModal() {
     $('#modal').classList.remove('show')
     $('#overlay').classList.remove('show')
   }
+
+  /* ---------------- 悬停提示 ---------------- */
+  const TIP_BY_ACT = {
+    new: '新建一条记录，填写后点「保存」',
+    edit: '修改这条记录的字段',
+    del: '删除这条记录',
+    export: '把当前列表导出为 CSV 文件',
+    'save-form': '保存并关闭表单',
+    'status-list': '处理这条记录并更新状态',
+    'set-status': '审批通过或驳回这条记录',
+    'close-modal': '关闭，不保存',
+    'close-drawer': '关闭详情',
+    toggle: '点击开启或关闭这个参数',
+    dispatch: '把这条明细分派给供应商',
+    'confirm-dispatch': '确认分派，供应商会收到订单',
+    'bom-view': '查看这张成本卡的配方与成本',
+    'reset-demo': '清空所有业务数据，回到空白系统',
+    'load-seed': '载入完整演示数据（会覆盖当前数据）',
+    go: '打开这个页面',
+    toast: '点击执行该操作',
+    dish: '查看菜品详情与成本卡',
+    store: '查看门店详情'
+  }
+
+  function decorateTips() {
+    document.querySelectorAll('[data-act]').forEach(el => {
+      if (el.dataset.tip) return
+      const act = el.dataset.act
+      let tip = TIP_BY_ACT[act] || ''
+      if ((act === 'new' || act === 'export') && el.dataset.mod && MODULES[el.dataset.mod]) {
+        tip = (act === 'new' ? '新建' : '导出') + MODULES[el.dataset.mod].name + (act === 'new' ? '：填写后点保存' : '为 CSV')
+      }
+      if (act === 'edit' && el.dataset.mod && MODULES[el.dataset.mod]) tip = '编辑这条' + MODULES[el.dataset.mod].name
+      if (act === 'del' && el.dataset.mod && MODULES[el.dataset.mod]) tip = '删除这条' + MODULES[el.dataset.mod].name
+      if (tip) el.dataset.tip = tip
+    })
+  }
+
+  function showTip(el) {
+    const t = $('#tip')
+    if (!t) return
+    t.textContent = el.dataset.tip
+    t.classList.add('show')
+    const r = el.getBoundingClientRect()
+    const w = t.offsetWidth
+    const h = t.offsetHeight
+    let x, y
+    if (el.closest('.sidebar')) {
+      x = r.right + 12
+      y = r.top + r.height / 2 - h / 2
+    } else {
+      x = r.left + r.width / 2 - w / 2
+      x = Math.max(8, Math.min(x, window.innerWidth - w - 8))
+      y = r.top - h - 8
+      if (y < 8) y = r.bottom + 8
+    }
+    t.style.left = x + 'px'
+    t.style.top = y + 'px'
+  }
+
+  function hideTip() {
+    const t = $('#tip')
+    if (t) t.classList.remove('show')
+  }
+
+  document.addEventListener('mouseover', function (e) {
+    const el = e.target.closest('[data-tip]')
+    if (el) showTip(el)
+  })
+  document.addEventListener('mouseout', function (e) {
+    if (e.target.closest('[data-tip]')) hideTip()
+  })
+  window.addEventListener('scroll', hideTip, true)
 
   let toastTimer
   function toast(msg) {
@@ -1669,6 +1797,8 @@
     if (act === 'save-form') { saveForm(el.dataset.mod, Number(el.dataset.idx)); return }
     if (act === 'export') { exportModule(el.dataset.mod); return }
     if (act === 'reset-demo') { resetDemo(); return }
+    if (act === 'load-seed') { loadSeed(); return }
+    if (act === 'save-brand') { saveBrand(); return }
     if (act === 'status-list') {
       setListStatus(el.dataset.list, Number(el.dataset.idx), el.dataset.status, el.dataset.next)
       return
@@ -1788,6 +1918,42 @@
     if (PAGES[p] && p !== state.page) { state.page = p; render() }
   })
 
+  function startOnboarding() {
+    openModal('第一步 · 建立品牌',
+      '<div class="form-grid">' +
+      '<label class="field"><span>品牌名称 <b style="color:#bb2d22">*</b></span>' +
+      '<input class="input" id="b_name" placeholder="例如：多多餐饮"></label>' +
+      '<label class="field"><span>品牌简称</span>' +
+      '<input class="input" id="b_short" placeholder="例如：多多"></label>' +
+      '<label class="field"><span>所在区域</span>' +
+      '<input class="input" id="b_region" placeholder="例如：广州"></label>' +
+      '<label class="field"><span>启用月份</span>' +
+      '<input class="input" id="b_month" type="month" value="2026-12"></label>' +
+      '</div>' +
+      '<div style="color:#8b93a1;font-size:12.5px;line-height:1.9;margin-top:8px">' +
+      '品牌是系统最上层：门店、菜品、供应商、员工都会挂在品牌下。<br>' +
+      '建好品牌后，下一步是新建第一家门店。' +
+      '</div>',
+      '<button class="btn primary" data-act="save-brand">创建品牌，下一步建门店</button>')
+  }
+
+  function saveBrand() {
+    const name = $('#b_name').value.trim()
+    if (!name) { toast('请填写品牌名称'); $('#b_name').focus(); return }
+    D.org = {
+      name: name,
+      short: $('#b_short').value.trim() || name,
+      region: $('#b_region').value.trim() || '未设置',
+      stores: D.stores.length,
+      online: D.stores.filter(x => x.status === '营业中').length,
+      month: $('#b_month').value || '2026-12'
+    }
+    persist()
+    closeModal()
+    go('stores')
+    toast('品牌「' + name + '」已创建 · 下一步：新建第一家门店')
+  }
+
   function showLogin() {
     const box = $('#login')
     const sel = $('#loginAccount')
@@ -1811,14 +1977,15 @@
                  : (allowedPages()[0] || 'dashboard')
       location.hash = state.page
       render()
-      toast('欢迎，' + AUTH.label)
+      if (!D.org.name) startOnboarding()
+      else toast('欢迎，' + AUTH.label)
     })
   }
 
   const initial = location.hash.replace('#', '')
   if (PAGES[initial]) state.page = initial
 
-  restore()
+  if (!restore()) D = window.BLANK()
 
   if (window.API && API.isDemo()) {
     setConn('demo', '演示模式')

@@ -1,5 +1,5 @@
 /* 演示数据。接后端时整份替换为接口返回即可。 */
-window.DATA = {
+window.SEED = {
   org: {
     name: '多多餐饮',
     region: '华南大区',
@@ -388,3 +388,33 @@ window.DATA = {
     { time: '12-08 09:30', who: '陈晓', action: '审核盘点单', target: 'ST2026120801', ip: '10.2.1.31' }
   ]
 }
+
+/* 空白数据集：第一次使用（或清空后）从这里开始，只保留业务参数与角色模板。 */
+window.BLANK = function () {
+  const seed = window.SEED
+  return {
+    org: { name: '', region: '', stores: 0, online: 0, month: '' },
+    kpi: [
+      { label: '本月营业额', value: '0', unit: '万', delta: '待录入', tone: 'flat' },
+      { label: '食材成本率', value: '0', unit: '%', delta: '待录入', tone: 'flat' },
+      { label: '综合毛利率', value: '0', unit: '%', delta: '待录入', tone: 'flat' },
+      { label: '人工成本率', value: '0', unit: '%', delta: '待录入', tone: 'flat' },
+      { label: '异常待处理', value: 0, unit: '项', delta: '暂无', tone: 'flat' }
+    ],
+    trend: { labels: [], revenue: [], costRate: [] },
+    ranking: [], alerts: [], stores: [], dishes: [],
+    bom: { dish: '', code: '', version: '', scope: '', total: '0.00', price: '0.00', rate: '—', lines: [] },
+    orders: [], inventory: [],
+    pnl: { store: '', month: '', sections: [], summary: [] },
+    params: JSON.parse(JSON.stringify(seed.params)),
+    roles: JSON.parse(JSON.stringify(seed.roles)),
+    plans: [], dispatchBoard: [], recons: [], suppliers: [], boms: [],
+    stocktakes: [], transfers: [], margin: [], daily: [], approvals: [],
+    revenueDays: [], inspections: [], cleaning: [], schedules: [], attendanceRows: [],
+    expenses: [], vouchers: [], staff: [], contracts: [], payroll: [],
+    docs: [], quizzes: [], exams: [], members: [], campaigns: [], reports: [], logs: []
+  }
+}
+
+// 兼容旧引用
+window.DATA = window.SEED
