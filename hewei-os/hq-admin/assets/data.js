@@ -1,7 +1,7 @@
 /* 演示数据。接后端时整份替换为接口返回即可。 */
 window.DATA = {
   org: {
-    name: '霞姐瓦煲饭',
+    name: '多多餐饮',
     region: '华南大区',
     stores: 12,
     online: 11,

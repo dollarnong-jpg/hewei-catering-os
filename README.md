@@ -1,17 +1,37 @@
-# CateringCloud 餐饮一体化 SaaS 平台
+# 多多餐饮系统 · 连锁餐饮数字化平台
 
-[![在线演示](https://img.shields.io/badge/在线演示-禾味餐饮_Catering_OS-17352A?style=for-the-badge)](https://dollarnong-jpg.github.io/hewei-catering-os/)
+[![在线试用](https://img.shields.io/badge/在线试用-多多餐饮系统-17352A?style=for-the-badge)](https://dollarnong-jpg.github.io/hewei-catering-os/)
 
 ---
 
-## 两套实现
+## 在线试用
 
-| 目录 | 说明 | 怎么跑 |
+打开 <https://dollarnong-jpg.github.io/hewei-catering-os/>，用演示账号直接登录总部后台，按岗位切换菜单。
+
+| 账号 | 岗位 | 密码 |
 |---|---|---|
-| 仓库根目录 | CateringCloud 设计与 FastAPI 后端骨架 + 运营后台演示 | `cd admin-web && python3 -m http.server 4173` |
-| [`hewei-os/`](hewei-os/) | **霞姐瓦煲饭四端系统**：Python 标准库后端 + 门店/供应商/工厂三个小程序 + 总部后台，零依赖、开箱可跑 | `cd hewei-os/backend && python3 app.py` |
+| 13800000001 | 集团管理员 | 123456 |
+| 13800000008 | 区域经理 | 123456 |
+| 13800000005 | 采购员 | 123456 |
+| 13800000006 | 商品部 | 123456 |
+| 13800000007 | 财务 | 123456 |
 
-`hewei-os/` 的完整说明、演示账号、验证结果见 [项目总索引](hewei-os/项目总索引.md)。
+## 目录
+
+| 目录 | 内容 |
+|---|---|
+| [`hewei-os/`](hewei-os/) | 四端系统：Python 标准库后端 + 门店/供应商/工厂三个小程序 + 总部后台（35 页） |
+| `admin-web/` | 早期 CateringCloud 的运营后台演示，保留在仓库中不再发布 |
+
+在本地跑真实后端（连真实数据）：
+
+```bash
+cd hewei-os/backend && python3 app.py
+```
+
+然后打开 `hewei-os/hq-admin/index.html`（不加 `?demo=1` 就连本机 8080）。
+
+完整说明见 [项目总索引](hewei-os/项目总索引.md)。
 
 ---
 

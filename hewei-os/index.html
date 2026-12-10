@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多多餐饮系统</title>
+<style>
+  :root { --ink:#17352a; --gold:#e8c37a; --muted:#6b7a74; --line:#dfe7e3; --bg:#f6f8f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+         color:#1d2b26; background:var(--bg); }
+  .hero { background:radial-gradient(900px 380px at 15% 0%, #24513f 0%, #17352a 55%, #102419 100%);
+          color:#fff; padding:64px 24px 72px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  .logo { width:52px; height:52px; border-radius:14px; background:var(--gold); color:var(--ink);
+          font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  h1 { font-size:30px; margin:22px 0 8px; letter-spacing:.5px; }
+  .sub { color:#b9cdc4; margin:0; font-size:15px; }
+  .badges { margin-top:22px; display:flex; gap:10px; flex-wrap:wrap; }
+  .badge { font-size:12.5px; padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.1);
+           color:#d8e6df; border:1px solid rgba(255,255,255,.16); }
+  main { max-width:1000px; margin:-40px auto 0; padding:0 24px 64px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:26px 28px;
+          box-shadow:0 14px 40px rgba(23,53,42,.06); }
+  .card + .card { margin-top:20px; }
+  h2 { font-size:16px; margin:0 0 4px; color:var(--ink); }
+  .hint { color:var(--muted); font-size:13px; margin:0 0 18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+  a.tile { display:block; text-decoration:none; color:inherit; border:1px solid var(--line);
+           border-radius:12px; padding:16px 16px 14px; transition:.15s; background:#fff; }
+  a.tile:hover { border-color:#9dc0b1; background:#f3f9f6; transform:translateY(-1px); }
+  .tile b { display:block; font-size:14.5px; color:var(--ink); margin-bottom:3px; }
+  .tile span { font-size:12.5px; color:var(--muted); }
+  a.tile.primary { border-color:var(--ink); background:var(--ink); }
+  a.tile.primary b { color:#fff; }
+  a.tile.primary span { color:#c3d6cd; }
+  a.tile.primary:hover { background:#1e4638; border-color:#1e4638; }
+  .acct { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:6px; }
+  .acct th, .acct td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  .acct th { color:var(--muted); font-weight:500; font-size:12px; }
+  .acct code { background:#eef4f1; padding:1px 6px; border-radius:5px; color:var(--ink); }
+  footer { max-width:1000px; margin:0 auto; padding:0 24px 48px; color:#8b9a94; font-size:12.5px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="logo">多</div>
+    <h1>多多餐饮系统</h1>
+    <p class="sub">总部后台在线演示 · 四个端的系统与全套设计文档</p>
+    <div class="badges">
+      <span class="badge">12 家门店 + 中央厨房</span>
+      <span class="badge">158 个接口</span>
+      <span class="badge">零依赖 · 开箱可跑</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="card">
+    <h2>在线试用</h2>
+    <p class="hint">点开即可用，无需安装。演示数据内置在页面里，操作只在本地生效。</p>
+    <div class="grid">
+      <a class="tile primary" href="./hq-admin/index.html?demo=1">
+        <b>总部运营后台 →</b>
+        <span>35 个页面 · 登录后按岗位显示菜单</span>
+      </a>
+      <a class="tile" href="./门店工作台_可点击原型.html">
+        <b>门店端交互原型</b>
+        <span>10 屏可点击：订货、营收、费用、排班</span>
+      </a>
+      <a class="tile" href="./项目总索引.html">
+        <b>项目总索引</b>
+        <span>四端功能面、怎么跑、读哪份文档</span>
+      </a>
+    </div>
+    <table class="acct">
+      <thead><tr><th>演示账号</th><th>岗位</th><th>看到的菜单</th></tr></thead>
+      <tbody>
+        <tr><td><code>13800000001</code></td><td>集团管理员</td><td>全部 35 个页面</td></tr>
+        <tr><td><code>13800000008</code></td><td>区域经理</td><td>门店、营收、巡检、采购、费用、审批</td></tr>
+        <tr><td><code>13800000005</code></td><td>采购员</td><td>采购、供应商、对账、库存、盘点、调拨</td></tr>
+        <tr><td><code>13800000006</code></td><td>商品部</td><td>菜品档案、BOM、毛利、报表</td></tr>
+        <tr><td><code>13800000007</code></td><td>财务</td><td>费用、核算、凭证、薪资、日报</td></tr>
+      </tbody>
+    </table>
+    <p class="hint" style="margin:14px 0 0">密码统一 <code>123456</code>。登录后可在右上角切换角色，菜单会跟着变。</p>
+  </div>
+
+  <div class="card">
+    <h2>设计文档</h2>
+    <p class="hint">给产品、实施和开发看的说明，全部可在线读。</p>
+    <div class="grid">
+      <a class="tile" href="./餐饮连锁数字化平台_总体设计与功能清单.html"><b>总体设计与功能清单</b><span>13 个业务域 · 129 个功能点</span></a>
+      <a class="tile" href="./成本与BOM_详细设计.html"><b>成本与 BOM 详细设计</b><span>口径、算法、SQL、验收用例</span></a>
+      <a class="tile" href="./接口清单.html"><b>接口清单</b><span>四端 160 条接口契约</span></a>
+      <a class="tile" href="./真机联调清单.html"><b>真机联调清单</b><span>43 条联调用例</span></a>
+      <a class="tile" href="./上线检查清单.html"><b>上线检查清单</b><span>部署、监控、备份、当日打勾表</span></a>
+      <a class="tile" href="./数据库迁移方案.html"><b>数据库迁移方案</b><span>SQLite → PostgreSQL</span></a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>另外三个端</h2>
+    <p class="hint">门店、供应商、中央厨房是微信小程序，浏览器里跑不起来，需要用微信开发者工具导入源码。</p>
+    <div class="grid">
+      <a class="tile" href="https://github.com/dollarnong-jpg/hewei-catering-os/tree/main/hewei-os/miniprogram"><b>门店工作台</b><span>19 页 · 源码在 miniprogram/</span></a>
+      <a class="tile" href="https://github.com/dollarnong-jpg/hewei-catering-os/tree/main/hewei-os/supplier-miniprogram"><b>供应商协同</b><span>13 页 · 源码在 supplier-miniprogram/</span></a>
+      <a class="tile" href="https://github.com/dollarnong-jpg/hewei-catering-os/tree/main/hewei-os/factory-miniprogram"><b>中央厨房生产端</b><span>12 页 · 源码在 factory-miniprogram/</span></a>
+    </div>
+    <p class="hint" style="margin:14px 0 0">
+      要在本地连真实后端：<code>cd backend &amp;&amp; python3 app.py</code>，然后打开
+      <code>hq-admin/index.html</code>（不加 <code>?demo=1</code> 就会连本机 8080）。
+    </p>
+  </div>
+</main>
+
+<footer>多多餐饮系统　｜　演示站点，数据均为示例</footer>
+
+</body>
+</html>

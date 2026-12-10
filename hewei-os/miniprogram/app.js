@@ -5,7 +5,7 @@ App({
     menuRight: 10,
     store: {
       id: 1,
-      name: '霞姐瓦煲饭 · 天河店',
+      name: '多多餐饮 · 天河店',
       shortName: '天河店'
     }
   },

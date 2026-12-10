@@ -1,6 +1,6 @@
 Page({
   data: {
-    user: { name: '陈店长', role: '店长', store: '霞姐瓦煲饭 · 天河店', avatar: '陈' },
+    user: { name: '陈店长', role: '店长', store: '多多餐饮 · 天河店', avatar: '陈' },
     items: [
       { label: '我的门店', value: '天河店', target: 'tip', tip: '多店店长可在此切换门店' },
       { label: '本月排班', value: '26 天 / 208 小时', target: 'schedule' },

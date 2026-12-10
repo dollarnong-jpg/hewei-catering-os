@@ -1,9 +1,23 @@
 /* 后端访问层。后端地址在这里改。 */
 window.API = (function () {
-  const BASE = 'http://127.0.0.1:8080/api/v1'
+  const BASE = (function () {
+    // 本地开发连本机后端；部署到 GitHub Pages 等静态托管时走离线演示模式
+    // 任何环境都可加 ?demo=1 强制进入演示模式
+    const h = location.hostname
+    const local = h === 'localhost' || h === '127.0.0.1' || h === '' || location.protocol === 'file:'
+    const forceDemo = /[?&]demo=1(&|$)/.test(location.search)
+    return (local && !forceDemo) ? 'http://127.0.0.1:8080/api/v1' : ''
+  })()
+
+  const DEMO = !BASE
   let token = ''
 
   async function call(path, method, body) {
+    if (DEMO) {
+      const err = new Error('演示模式：未连接后端')
+      err.code = -1
+      throw err
+    }
     const headers = { 'Content-Type': 'application/json' }
     if (token) headers.Authorization = 'Bearer ' + token
 
@@ -23,6 +37,7 @@ window.API = (function () {
 
   return {
     BASE: BASE,
+    isDemo: function () { return DEMO },
     async login(phone, password) {
       const d = await call('/auth/login', 'POST', {
         phone: phone || '13800000001',

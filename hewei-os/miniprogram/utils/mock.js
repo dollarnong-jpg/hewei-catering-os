@@ -3,7 +3,7 @@
  */
 
 const store = {
-  name: '霞姐瓦煲饭 · 天河店',
+  name: '多多餐饮 · 天河店',
   shortName: '天河店',
   date: '12月9日 周二',
   weather: '☀ 24° 多云',

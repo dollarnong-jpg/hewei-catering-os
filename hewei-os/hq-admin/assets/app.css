@@ -548,6 +548,7 @@ td .name { color: var(--ink); font-weight: 500; }
 }
 .conn.ok { background: var(--ok-soft); color: var(--ok); }
 .conn.bad { background: var(--danger-soft); color: var(--danger); }
+.conn.demo { background: #fdf4e3; color: #a4721a; }
 
 .role-select {
   height: 28px;

@@ -123,6 +123,26 @@
 
   const AUTH = { role: 'HQ_ADMIN', label: '集团管理员', name: '', perms: ['*'] }
 
+  // 与后端 security.py 的 ROLE_PERMS 保持一致；离线演示时用它控制菜单
+  const ROLE_PERMS = {
+    HQ_ADMIN: ['*'],
+    REGION_MANAGER: ['dash', 'store', 'revenue', 'ops', 'purchase', 'supplier',
+                     'recon', 'inventory', 'stocktake', 'transfer', 'expense',
+                     'margin', 'daily', 'report', 'approval', 'log'],
+    PURCHASER: ['dash', 'purchase', 'supplier', 'recon', 'inventory',
+                'stocktake', 'transfer', 'product', 'report'],
+    MERCHANDISER: ['dash', 'product', 'bom', 'margin', 'report'],
+    FINANCE: ['dash', 'expense', 'finance', 'voucher', 'recon', 'payroll',
+              'margin', 'daily', 'report']
+  }
+
+  function applyRole(acc) {
+    if (!acc) return
+    AUTH.role = acc.role
+    AUTH.label = acc.label
+    AUTH.perms = ROLE_PERMS[acc.role] || ['*']
+  }
+
   const PAGE_PERMS = {}
   NAV.forEach(g => g.items.forEach(it => { PAGE_PERMS[it.id] = it.perm }))
 
@@ -869,13 +889,39 @@
   }
 
   async function switchRole(phone) {
+    const acc = ACCOUNTS.find(a => a.phone === phone)
     toast('正在切换角色…')
+
+    if (window.API && API.isDemo()) {
+      applyRole(acc)
+      afterRoleChange()
+      toast('已切换为「' + AUTH.label + '」')
+      return
+    }
+
     const ok = await syncRemote(phone)
     if (ok) {
       await syncExtras()
       render()
       toast('已切换为「' + AUTH.label + '」')
+    } else if (acc) {
+      // 后端连不上时退回本地权限，保证演示可继续
+      applyRole(acc)
+      afterRoleChange()
+      toast('已切换为「' + AUTH.label + '」（演示数据）')
     }
+  }
+
+  function afterRoleChange() {
+    renderRoleSwitch()
+    if (!can(PAGE_PERMS[state.page])) {
+      const first = allowedPages()[0]
+      if (first) {
+        state.page = first
+        location.hash = first
+      }
+    }
+    render()
   }
 
   function setConn(cls, text) {
@@ -1302,8 +1348,11 @@
     if (act === 'confirm-dispatch') {
       const no = el.dataset.no
       closeModal()
-      if (!window.API) {
-        toast('已分派：' + no)
+      if (!window.API || API.isDemo()) {
+        const o = D.orders.find(x => x.no === no)
+        if (o) { o.status = '待接单'; o.supplier = '中央厨房' }
+        render()
+        toast('已分派：' + no + '（演示）')
         return
       }
       API.post('/hq/orders/' + no + '/dispatch', { supplierCode: 'S001' })
@@ -1334,7 +1383,7 @@
       const p = D.params.find(x => x.key === el.dataset.key)
       if (p) p.on = el.classList.contains('on')
       toast(p.label + '：' + (p.on ? '已开启' : '已关闭'))
-      if (window.API) {
+      if (window.API && !API.isDemo()) {
         API.put('/hq/params/' + el.dataset.key, { value: p.on }).catch(() => {
           toast('后端未连接，仅本地生效')
         })
@@ -1402,8 +1451,41 @@
     if (PAGES[p] && p !== state.page) { state.page = p; render() }
   })
 
+  function showLogin() {
+    const box = $('#login')
+    const sel = $('#loginAccount')
+    if (!box || !sel) return
+    sel.innerHTML = ACCOUNTS.map(a =>
+      '<option value="' + a.phone + '">' + a.label + '（' + a.phone + '）</option>'
+    ).join('')
+    box.hidden = false
+    $('#loginForm').addEventListener('submit', function (e) {
+      e.preventDefault()
+      const phone = sel.value
+      if ($('#loginPwd').value !== '123456') {
+        toast('密码错误，演示密码为 123456')
+        return
+      }
+      applyRole(ACCOUNTS.find(a => a.phone === phone))
+      box.hidden = true
+      renderRoleSwitch()
+      const wanted = location.hash.replace('#', '')
+      state.page = (PAGES[wanted] && can(PAGE_PERMS[wanted])) ? wanted
+                 : (allowedPages()[0] || 'dashboard')
+      location.hash = state.page
+      render()
+      toast('欢迎，' + AUTH.label)
+    })
+  }
+
   const initial = location.hash.replace('#', '')
   if (PAGES[initial]) state.page = initial
-  render()
-  syncRemote().then(() => syncExtras())
+
+  if (window.API && API.isDemo()) {
+    setConn('demo', '演示模式')
+    showLogin()
+  } else {
+    render()
+    syncRemote().then(() => syncExtras())
+  }
 })()
