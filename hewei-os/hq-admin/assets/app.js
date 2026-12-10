@@ -217,7 +217,364 @@
   }
 
   function btn(text, msg, primary) {
-    return '<button class="btn sm ' + (primary ? 'primary' : '') + '" data-act="toast" data-msg="' + msg + '">' + text + '</button>'
+    return '<button class="btn sm ' + (primary ? ' primary' : '') + '" data-act="toast" data-msg="' + msg + '">' + text + '</button>'
+  }
+
+  /* ---------------- 演示数据的增删改 ---------------- */
+  const LS_KEY = 'duoduo-demo-v2'
+
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+  }
+
+  function restore() {
+    try {
+      const raw = localStorage.getItem(LS_KEY)
+      if (!raw) return
+      const saved = JSON.parse(raw)
+      Object.keys(saved).forEach(k => { if (k in D) D[k] = saved[k] })
+    } catch (e) {}
+  }
+
+  function resetDemo() {
+    if (!window.confirm('确定把演示数据恢复成初始状态？本地改动会丢失。')) return
+    try { localStorage.removeItem(LS_KEY) } catch (e) {}
+    location.reload()
+  }
+
+  const MODULES = {
+    boms: {
+      name: '成本卡', list: () => D.boms,
+      fields: [
+        { k: 'code', label: '成本卡编码', ph: 'B006', required: true },
+        { k: 'dish', label: '菜品 / 半成品', required: true },
+        { k: 'scope', label: '范围', type: 'select', options: ['集团版', '门店版', '半成品'] },
+        { k: 'version', label: '版本', ph: 'v1' },
+        { k: 'cost', label: '成本（元）', type: 'number', ph: '0.00' },
+        { k: 'rate', label: '成本率', ph: '28.5%' },
+        { k: 'effective', label: '生效日', type: 'date' },
+        { k: 'status', label: '状态', type: 'select', options: ['生效', '待审批', '停用'] }
+      ],
+      cells: b => [
+        '<span class="name">' + esc(b.dish) + '</span><br><span style="color:#8b93a1;font-size:11px">' + esc(b.code) + '</span>',
+        '<span class="tag ' + (b.scope === '门店版' ? 'warn' : (b.scope === '半成品' ? 'blue' : '')) + '">' + esc(b.scope) + '</span>',
+        esc(b.version), esc(b.cost), esc(b.rate), esc(b.effective), tag(b.status)
+      ],
+      extraRowOps: o => '<button class="btn sm primary" data-act="bom-view" data-code="' + esc(o.code) + '">成本卡</button>'
+    },
+    dishes: {
+      name: '菜品', list: () => D.dishes,
+      fields: [
+        { k: 'code', label: '菜品编码', ph: 'D008', required: true },
+        { k: 'name', label: '菜品名称', required: true },
+        { k: 'cat', label: '分类', ph: '煲仔饭' },
+        { k: 'price', label: '售价（元）', type: 'number' },
+        { k: 'cost', label: '成本（元）', type: 'number' },
+        { k: 'rate', label: '成本率', ph: '—' },
+        { k: 'sales', label: '月销量', type: 'number' },
+        { k: 'status', label: '状态', type: 'select', options: ['在售', '停售'] }
+      ],
+      cells: d => [
+        '<span class="name">' + esc(d.name) + '</span><br><span style="color:#8b93a1;font-size:11px">' + esc(d.code) + '</span>',
+        esc(d.cat), esc(d.price), esc(d.cost),
+        d.rate === '—' ? '<span class="tag danger">缺 BOM</span>' : esc(d.rate),
+        fmt(d.sales), tag(d.status)
+      ]
+    },
+    stores: {
+      name: '门店', list: () => D.stores,
+      fields: [
+        { k: 'code', label: '门店编码', ph: 'GZ013', required: true },
+        { k: 'name', label: '门店名称', required: true },
+        { k: 'region', label: '区域', type: 'select', options: ['广州', '佛山'] },
+        { k: 'type', label: '类型', type: 'select', options: ['直营', '加盟'] },
+        { k: 'manager', label: '店长' },
+        { k: 'seats', label: '座位数', type: 'number' },
+        { k: 'revenue', label: '本月营业额' },
+        { k: 'rate', label: '成本率', ph: '30.0%' },
+        { k: 'status', label: '状态', type: 'select', options: ['营业中', '筹备中'] },
+        { k: 'todo', label: '待办数', type: 'number' }
+      ],
+      cells: s => [
+        '<span class="name">' + esc(s.name) + '</span><br><span style="color:#8b93a1;font-size:11px">' + esc(s.code) + '</span>',
+        esc(s.region),
+        '<span class="tag ' + (s.type === '直营' ? 'blue' : '') + '">' + esc(s.type) + '</span>',
+        esc(s.manager), esc(s.seats), '<span class="strong">' + esc(s.revenue) + '</span>', esc(s.rate),
+        '<span class="dot ' + (s.status === '营业中' ? 'ok' : 'warn') + '"></span>' + esc(s.status),
+        s.todo ? '<span class="tag warn">' + esc(s.todo) + '</span>' : '—'
+      ],
+      extraRowOps: (o, idx) => '<button class="btn sm" data-act="store" data-code="' + esc(o.code) + '">详情</button>'
+    },
+    suppliers: {
+      name: '供应商', list: () => D.suppliers,
+      fields: [
+        { k: 'code', label: '编码', ph: 'S006', required: true },
+        { k: 'name', label: '供应商名称', required: true },
+        { k: 'type', label: '类型', type: 'select', options: ['内部', '食材', '粮油', '包材', '清洁'] },
+        { k: 'settle', label: '结算方式', ph: '月结 30 天' },
+        { k: 'credit', label: '账期（天）', type: 'number' },
+        { k: 'score', label: '评分', type: 'number' },
+        { k: 'status', label: '状态', type: 'select', options: ['合作中', '暂停'] }
+      ],
+      cells: s => [
+        '<span class="name">' + esc(s.name) + '</span><br><span style="color:#8b93a1;font-size:11px">' + esc(s.code) + '</span>',
+        '<span class="tag ' + (s.type === '内部' ? 'blue' : '') + '">' + esc(s.type) + '</span>',
+        esc(s.settle), esc(s.credit) + ' 天',
+        '<span class="strong">' + esc(s.score) + '</span>', tag(s.status)
+      ]
+    },
+    plans: {
+      name: '采购计划', list: () => D.plans,
+      fields: [
+        { k: 'no', label: '计划单号', ph: 'PP2026121003', required: true },
+        { k: 'store', label: '门店', required: true },
+        { k: 'items', label: '品项数', type: 'number' },
+        { k: 'amount', label: '金额', ph: '1,200.00' },
+        { k: 'status', label: '状态', type: 'select', options: ['待审核', '已审核', '已驳回'] },
+        { k: 'time', label: '提交时间', ph: '今天 21:08' }
+      ],
+      cells: p => [
+        '<span class="name">' + esc(p.no) + '</span>', esc(p.store), esc(p.items),
+        '<span class="strong">' + esc(p.amount) + '</span>', tag(p.status), esc(p.time)
+      ],
+      extraRowOps: (o, idx) => o.status === '待审核'
+        ? '<button class="btn sm primary" data-act="set-status" data-mod="plans" data-idx="' + idx + '" data-status="已审核" data-next="已审核，进入分派">审核</button>'
+        : ''
+    },
+    stocktakes: {
+      name: '盘点单', list: () => D.stocktakes,
+      fields: [
+        { k: 'no', label: '盘点单号', ph: 'ST2026121001', required: true },
+        { k: 'store', label: '门店', required: true },
+        { k: 'wh', label: '仓库', type: 'select', options: ['原料仓', '包材仓'] },
+        { k: 'type', label: '类型', type: 'select', options: ['月度全盘', '循环盘点'] },
+        { k: 'diff', label: '差异金额', ph: '0.00' },
+        { k: 'status', label: '状态', type: 'select', options: ['待审核', '已完成', '差异待复盘'] }
+      ],
+      cells: s => [esc(s.no), esc(s.store), esc(s.wh), esc(s.type),
+        '<span class="strong">' + esc(s.diff) + '</span>', tag(s.status)]
+    },
+    transfers: {
+      name: '调拨单', list: () => D.transfers,
+      fields: [
+        { k: 'no', label: '调拨单号', ph: 'TR2026121001', required: true },
+        { k: 'from', label: '调出方', required: true },
+        { k: 'to', label: '调入方', required: true },
+        { k: 'items', label: '品项数', type: 'number' },
+        { k: 'status', label: '状态', type: 'select', options: ['在途', '已签收'] },
+        { k: 'time', label: '时间', ph: '12-10 08:20' }
+      ],
+      cells: t => [esc(t.no), esc(t.from) + ' → ' + esc(t.to), esc(t.items), tag(t.status), esc(t.time)]
+    },
+    expenses: {
+      name: '费用报销', list: () => D.expenses,
+      fields: [
+        { k: 'no', label: '单号', ph: 'FY2026121001', required: true },
+        { k: 'store', label: '门店', required: true },
+        { k: 'reason', label: '事由', required: true },
+        { k: 'cat', label: '类别', ph: '设备采购、维修' },
+        { k: 'amount', label: '金额', ph: '800.00' },
+        { k: 'status', label: '状态', type: 'select', options: ['待审批', '已通过', '已驳回'] },
+        { k: 'who', label: '申请人' },
+        { k: 'time', label: '日期', ph: '12-10' }
+      ],
+      cells: e => [esc(e.no), esc(e.store), esc(e.reason), esc(e.cat),
+        '<span class="strong">' + esc(e.amount) + '</span>', tag(e.status), esc(e.who), esc(e.time)],
+      extraRowOps: (o, idx) => o.status === '待审批'
+        ? '<button class="btn sm primary" data-act="set-status" data-mod="expenses" data-idx="' + idx + '" data-status="已通过" data-next="已通过">通过</button>' +
+          '<button class="btn sm" data-act="set-status" data-mod="expenses" data-idx="' + idx + '" data-status="已驳回" data-next="已驳回">驳回</button>'
+        : ''
+    },
+    staff: {
+      name: '员工', list: () => D.staff,
+      fields: [
+        { k: 'code', label: '工号', ph: 'E030', required: true },
+        { k: 'name', label: '姓名', required: true },
+        { k: 'store', label: '门店', required: true },
+        { k: 'role', label: '岗位', ph: '服务员' },
+        { k: 'join', label: '入职日期', type: 'date' },
+        { k: 'status', label: '状态', type: 'select', options: ['在职', '试用期', '离职'] }
+      ],
+      cells: s => [esc(s.code), '<span class="name">' + esc(s.name) + '</span>', esc(s.store),
+        esc(s.role), esc(s.join), tag(s.status)]
+    },
+    members: {
+      name: '会员', list: () => D.members,
+      fields: [
+        { k: 'name', label: '姓名', required: true },
+        { k: 'phone', label: '手机号', ph: '138****0000' },
+        { k: 'level', label: '等级', type: 'select', options: ['金卡', '银卡', '普卡'] },
+        { k: 'balance', label: '储值余额', ph: '0' },
+        { k: 'last', label: '最近到店', ph: '今天 12:20' },
+        { k: 'store', label: '所属门店' }
+      ],
+      cells: m => ['<span class="name">' + esc(m.name) + '</span>', esc(m.phone),
+        '<span class="tag ' + (m.level === '金卡' ? 'warn' : (m.level === '银卡' ? 'blue' : '')) + '">' + esc(m.level) + '</span>',
+        '<span class="strong">' + esc(m.balance) + '</span>', esc(m.last), esc(m.store)]
+    },
+    quizzes: {
+      name: '题库', list: () => D.quizzes,
+      fields: [
+        { k: 'name', label: '题库名称', required: true },
+        { k: 'count', label: '题目数', type: 'number' },
+        { k: 'scope', label: '适用范围', ph: '月度考核' },
+        { k: 'updated', label: '更新时间', type: 'date' }
+      ],
+      cells: q => ['<span class="name">' + esc(q.name) + '</span>', esc(q.count) + ' 题', esc(q.scope), esc(q.updated)]
+    },
+    docs: {
+      name: '资料', list: () => D.docs,
+      fields: [
+        { k: 'title', label: '资料标题', required: true },
+        { k: 'cat', label: '分类', type: 'select', options: ['安全', '产品', '运营', '人事'] },
+        { k: 'version', label: '版本', ph: 'v1' },
+        { k: 'read', label: '阅读率', ph: '0%' },
+        { k: 'updated', label: '更新时间', type: 'date' }
+      ],
+      cells: d => ['<span class="name">' + esc(d.title) + '</span>',
+        '<span class="tag ' + (d.cat === '安全' ? 'warn' : (d.cat === '产品' ? 'blue' : '')) + '">' + esc(d.cat) + '</span>',
+        esc(d.version), esc(d.read), esc(d.updated)]
+    },
+    contracts: {
+      name: '合同', list: () => D.contracts,
+      fields: [
+        { k: 'name', label: '员工', required: true },
+        { k: 'store', label: '门店' },
+        { k: 'contract', label: '合同到期日', type: 'date' },
+        { k: 'health', label: '健康证到期日', type: 'date' },
+        { k: 'status', label: '状态', type: 'select', options: ['正常', '30 天内到期', '7 天内到期', '已过期'] }
+      ],
+      cells: c => ['<span class="name">' + esc(c.name) + '</span>', esc(c.store), esc(c.contract), esc(c.health), tag(c.status)]
+    },
+    campaigns: {
+      name: '活动', list: () => D.campaigns,
+      fields: [
+        { k: 'name', label: '活动名称', required: true },
+        { k: 'type', label: '类型', type: 'select', options: ['满减', '会员价', '券', '团购'] },
+        { k: 'period', label: '活动期', ph: '12-10 ~ 12-12' },
+        { k: 'used', label: '核销量' },
+        { k: 'revenue', label: '带动营业额' },
+        { k: 'roi', label: 'ROI' }
+      ],
+      cells: c => ['<span class="name">' + esc(c.name) + '</span>',
+        '<span class="tag blue">' + esc(c.type) + '</span>', esc(c.period), esc(c.used), esc(c.revenue), esc(c.roi)]
+    },
+    roles: {
+      name: '角色', list: () => D.roles,
+      fields: [
+        { k: 'name', label: '角色名称', required: true },
+        { k: 'scope', label: '数据范围', ph: '全部数据' },
+        { k: 'perms', label: '功能权限', ph: '审批、查看' }
+      ],
+      cells: r => ['<span class="name">' + esc(r.name) + '</span>', esc(r.scope), esc(r.perms)]
+    }
+  }
+
+  function rowOps(key, o) {
+    const mod = MODULES[key]
+    const idx = mod.list().indexOf(o)
+    return (mod.extraRowOps ? mod.extraRowOps(o, idx) : '') +
+      '<button class="btn sm" data-act="edit" data-mod="' + key + '" data-idx="' + idx + '">编辑</button>' +
+      '<button class="btn sm" data-act="del" data-mod="' + key + '" data-idx="' + idx + '">删除</button>'
+  }
+
+  function crudCard(key, title, sub, filters, cols, list, numCols, extraActions) {
+    const mod = MODULES[key]
+    const rows = list.map(o => mod.cells(o).concat([rowOps(key, o)]))
+    const actions = (extraActions || '') +
+      '<button class="btn" data-act="export" data-mod="' + key + '">导出</button>' +
+      '<button class="btn primary" data-act="new" data-mod="' + key + '">新建' + mod.name + '</button>'
+    return card(title, sub, actions, (filters ? filterBar(filters) : '') +
+      table(cols.concat(['操作']), rows, numCols))
+  }
+
+  function openForm(key, idx) {
+    const mod = MODULES[key]
+    const rec = idx >= 0 ? mod.list()[idx] : {}
+    const body = mod.fields.map(f => {
+      const v = rec[f.k] != null ? rec[f.k] : ''
+      let input
+      if (f.type === 'select') {
+        input = '<select class="input" id="f_' + f.k + '">' +
+          f.options.map(o => '<option' + (String(v) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>'
+      } else {
+        const t = f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text')
+        input = '<input class="input" id="f_' + f.k + '" type="' + t + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '">'
+      }
+      return '<label class="field"><span>' + f.label +
+        (f.required ? ' <b style="color:#bb2d22">*</b>' : '') + '</span>' + input + '</label>'
+    }).join('')
+    openModal((idx >= 0 ? '编辑' : '新建') + mod.name,
+      '<div class="form-grid">' + body + '</div>',
+      '<button class="btn" data-act="close-modal">取消</button>' +
+      '<button class="btn primary" data-act="save-form" data-mod="' + key + '" data-idx="' + idx + '">保存</button>')
+  }
+
+  function saveForm(key, idx) {
+    const mod = MODULES[key]
+    const list = mod.list()
+    const rec = idx >= 0 ? list[idx] : {}
+    for (const f of mod.fields) {
+      const el = $('#f_' + f.k)
+      if (!el) continue
+      const val = el.value.trim()
+      if (f.required && !val) { toast('请填写：' + f.label); el.focus(); return }
+      rec[f.k] = f.type === 'number' && val !== '' ? Number(val) : val
+    }
+    if (idx < 0) list.unshift(rec)
+    persist()
+    closeModal()
+    render()
+    toast((idx >= 0 ? '已保存：' : '已新建：') + (rec.dish || rec.name || rec.title || rec.no || mod.name))
+  }
+
+  function delRec(key, idx) {
+    const mod = MODULES[key]
+    const list = mod.list()
+    const o = list[idx]
+    const label = o.dish || o.name || o.title || o.no || o.code || mod.name
+    if (!window.confirm('确定删除「' + label + '」？')) return
+    list.splice(idx, 1)
+    persist()
+    render()
+    toast('已删除：' + label)
+  }
+
+  function setStatus(key, idx, status, note) {
+    const o = MODULES[key].list()[idx]
+    o.status = status
+    persist()
+    render()
+    toast((o.no || o.name || MODULES[key].name) + '：' + (note || status))
+  }
+
+  function setListStatus(listName, idx, status, note) {
+    const list = D[listName]
+    if (!list || !list[idx]) return
+    list[idx].status = status
+    persist()
+    render()
+    toast(note || ('已更新为：' + status))
+  }
+
+  function exportModule(key) {
+    const mod = MODULES[key]
+    const keys = mod.fields.map(f => f.k)
+    const head = mod.fields.map(f => f.label)
+    const rows = mod.list().map(o => keys.map(k => {
+      const v = o[k] == null ? '' : String(o[k])
+      return '"' + v.replace(/"/g, '""') + '"'
+    }).join(','))
+    const csv = '﻿' + [head.join(',')].concat(rows).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = mod.name + '-' + new Date().toISOString().slice(0, 10) + '.csv'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    toast('已导出 ' + mod.name + '.csv')
   }
 
   /* ---------------- 图表 ---------------- */
@@ -343,7 +700,7 @@
       '<span class="dot ' + (s.status === '营业中' ? 'ok' : 'warn') + '"></span>' + s.status,
       s.todo ? '<span class="tag warn">' + s.todo + '</span>' : '—'
     ])
-    const totalRev = list.reduce((s, x) => s + parseInt(x.revenue.replace(/,/g, ''), 10), 0)
+    const totalRev = list.reduce((s, x) => s + parseInt(String(x.revenue).replace(/,/g, ''), 10), 0)
     const filters =
       '<select class="select" id="storeRegion" data-act="filter-region">' +
       ['全部', '广州', '佛山'].map(r => '<option ' + (state.storeRegion === r ? 'selected' : '') + '>' + r + '</option>').join('') + '</select>' +
@@ -351,25 +708,32 @@
       ['全部', '直营', '加盟'].map(r => '<option ' + (state.storeType === r ? 'selected' : '') + '>' + r + '</option>').join('') + '</select>' +
       '<input class="input grow" id="storeKeyword" placeholder="搜索门店名称 / 编码 / 店长" value="' + esc(state.storeKeyword) + '" data-act="filter-keyword">' +
       '<span style="color:#8b93a1;font-size:12px;margin-left:auto">共 ' + list.length + ' 条</span>'
-    return card('门店列表', list.length + ' 家 · 本月合计 ' + fmt(totalRev) + ' 元',
-      '<button class="btn" data-act="toast" data-msg="新增门店：填写编码、区域、结算主体后开通">新增门店</button>' +
-      '<button class="btn" data-act="toast" data-msg="已导出 Excel">导出</button>',
-      filterBar(filters) + table(['门店', '区域', '类型', '店长', '座位', '本月营业额', '成本率', '状态', '待办'], rows, [4, 5, 6, 8]))
+    return crudCard('stores', '门店列表', list.length + ' 家 · 本月合计 ' + fmt(totalRev) + ' 元',
+      filters, ['门店', '区域', '类型', '店长', '座位', '本月营业额', '成本率', '状态', '待办'],
+      list, [4, 5, 6, 8])
   }
 
   function pageRevenue() {
-    const rows = D.revenueDays.map(r => [
+    const rows = D.revenueDays.map((r, i) => [
       r.date, r.store, '<span class="strong">' + r.revenue + '</span>', r.guests, r.net,
       r.diff === '0.00' ? '<span style="color:#8b93a1">0.00</span>' : '<span style="color:#bb2d22">' + r.diff + '</span>',
       tag(r.status),
-      r.status === '待复核' ? btn('复核', '已复核 ' + r.store + ' ' + r.date, true) : btn('查看', '查看日报明细')
+      r.status === '待复核'
+        ? '<button class="btn sm primary" data-act="status-list" data-list="revenueDays" data-idx="' + i + '" data-status="已复核" data-next="已复核 ' + r.store + ' ' + r.date + '">复核</button>'
+        : '<button class="btn sm" data-act="toast" data-msg="查看日报明细">查看</button>'
     ])
     const sum = D.revenueDays.reduce((s, r) => s + parseInt(r.revenue.replace(/,/g, ''), 10), 0)
+    const pending = D.revenueDays.filter(r => r.status === '待复核').length
+    const diffRows = D.revenueDays.filter(r => r.diff !== '0.00')
+    const diffSum = diffRows.reduce((s, r) => s + parseFloat(r.diff.replace(/,/g, '')), 0)
+    const today = D.revenueDays.filter(r => r.date === D.revenueDays[0].date)
+    const todayRev = today.reduce((s, r) => s + parseInt(r.revenue.replace(/,/g, ''), 10), 0)
+    const todayGuests = today.reduce((s, r) => s + Number(r.guests), 0)
     return kpiRow([
-      { label: '今日营业额', value: '18,780', unit: '元', delta: '+5.2%', tone: 'up' },
-      { label: '今日来客数', value: 241, unit: '人' },
-      { label: '待复核日报', value: 2, unit: '条', delta: '需处理', tone: 'warn' },
-      { label: '支付差异', value: 2, unit: '条', delta: '合计 -140 元', tone: 'down' }
+      { label: '今日营业额', value: fmt(todayRev), unit: '元', delta: '+5.2%', tone: 'up' },
+      { label: '今日来客数', value: todayGuests, unit: '人' },
+      { label: '待复核日报', value: pending, unit: '条', delta: pending ? '需处理' : '已清空', tone: pending ? 'warn' : 'up' },
+      { label: '支付差异', value: diffRows.length, unit: '条', delta: '合计 ' + diffSum.toFixed(2) + ' 元', tone: diffRows.length ? 'down' : 'up' }
     ]) + tablePage('营收日报', '门店填报 · 总部复核',
       '<button class="btn" data-act="toast" data-msg="已导出营收日报">导出</button>',
       '共 ' + D.revenueDays.length + ' 条 · 合计 ' + fmt(sum) + ' 元',
@@ -377,11 +741,13 @@
   }
 
   function pageInspections() {
-    const rows = D.inspections.map(i => [
+    const rows = D.inspections.map((i, k) => [
       i.store, i.type,
       '<span class="strong" style="color:' + (i.score < 80 ? '#bb2d22' : '#15181e') + '">' + i.score + '</span>',
       i.issues, tag(i.status), i.date,
-      i.status === '整改中' ? btn('派整改', '已向 ' + i.store + ' 派发整改单', true) : btn('查看', '查看巡检记录')
+      i.status === '整改中'
+        ? '<button class="btn sm primary" data-act="status-list" data-list="inspections" data-idx="' + k + '" data-status="待复查" data-next="已向 ' + i.store + ' 派发整改单">派整改</button>'
+        : '<button class="btn sm" data-act="toast" data-msg="查看巡检记录">查看</button>'
     ])
     const avg = Math.round(D.inspections.reduce((s, i) => s + i.score, 0) / D.inspections.length)
     return kpiRow([
@@ -439,12 +805,6 @@
       list = list.filter(d => (d.name + d.code).toLowerCase().indexOf(k) >= 0)
     }
     if (state.onlyNoBom) list = list.filter(d => !d.hasBom)
-    const rows = list.map(d => [
-      '<span class="name">' + d.name + '</span><br><span style="color:#8b93a1;font-size:11px">' + d.code + '</span>',
-      d.cat, d.price, d.cost,
-      d.rate === '—' ? '<span class="tag danger">缺 BOM</span>' : d.rate,
-      fmt(d.sales), tag(d.status)
-    ])
     const cats = ['全部'].concat(Array.from(new Set(D.dishes.map(d => d.cat))))
     const filters =
       '<select class="select" id="dishCat" data-act="filter-cat">' +
@@ -452,36 +812,24 @@
       '<input class="input grow" id="dishKeyword" placeholder="搜索菜品名称 / 编码" value="' + esc(state.dishKeyword) + '" data-act="filter-dish">' +
       '<label style="display:flex;align-items:center;gap:6px;color:#4a5160;font-size:12px">' +
       '<input type="checkbox" id="onlyNoBom" data-act="filter-nobom" ' + (state.onlyNoBom ? 'checked' : '') + '> 只看缺 BOM</label>'
-    return card('菜品档案', D.dishes.length + ' 个菜品 · 1 个缺成本卡',
-      '<button class="btn" data-act="toast" data-msg="使用《BOM导入模板》批量导入">批量导入 BOM</button>' +
-      '<button class="btn primary" data-act="toast" data-msg="新建菜品：先建档，再维护成本卡">新建菜品</button>',
-      filterBar(filters) + table(['菜品', '分类', '售价', '成本', '成本率', '月销量', '状态'], rows, [2, 3, 4, 5]))
+    return crudCard('dishes', '菜品档案', D.dishes.length + ' 个菜品 · ' + D.dishes.filter(d => !d.hasBom).length + ' 个缺成本卡',
+      filters, ['菜品', '分类', '售价', '成本', '成本率', '月销量', '状态'], list, [2, 3, 4, 5],
+      '<button class="btn" data-act="toast" data-msg="使用《BOM导入模板》批量导入">批量导入 BOM</button>')
   }
 
   function pageBoms() {
-    const rows = D.boms.map(b => [
-      '<span class="name">' + b.dish + '</span><br><span style="color:#8b93a1;font-size:11px">' + b.code + '</span>',
-      '<span class="tag ' + (b.scope === '门店版' ? 'warn' : (b.scope === '半成品' ? 'blue' : '')) + '">' + b.scope + '</span>',
-      b.version, b.cost, b.rate, b.effective, tag(b.status),
-      b.code === 'B001' ? '<button class="btn sm primary" data-act="dish" data-code="D001">查看成本卡</button>'
-        : '<button class="btn sm" data-act="toast" data-msg="成本卡 ' + b.code + '：' + b.dish + '">查看</button>'
-    ])
-    return card('BOM 成本卡', '5 张成本卡 · 1 张待审批',
-      '<button class="btn" data-act="toast" data-msg="诊断结果：3 个菜品缺 BOM，1 个用量异常">成本卡诊断</button>' +
-      '<button class="btn primary" data-act="toast" data-msg="新建成本卡：选择菜品后录入配方">新建成本卡</button>',
-      table(['菜品', '范围', '版本', '成本', '成本率', '生效日', '状态', '操作'], rows, [3, 4]))
+    const pending = D.boms.filter(b => b.status === '待审批').length
+    const noBom = D.dishes.filter(d => !d.hasBom).length
+    return crudCard('boms', 'BOM 成本卡',
+      D.boms.length + ' 张成本卡' + (pending ? ' · ' + pending + ' 张待审批' : '') + (noBom ? ' · ' + noBom + ' 个菜品缺卡' : ''),
+      null, ['菜品', '范围', '版本', '成本', '成本率', '生效日', '状态'], D.boms, [3, 4],
+      '<button class="btn" data-act="toast" data-msg="诊断结果：' + noBom + ' 个菜品缺 BOM，1 个用量异常">成本卡诊断</button>')
   }
 
   function pagePlans() {
-    const rows = D.plans.map(p => [
-      '<span class="name">' + p.no + '</span>', p.store, p.items,
-      '<span class="strong">' + p.amount + '</span>', tag(p.status), p.time,
-      p.status === '待审核' ? '<button class="btn sm primary" data-act="toast" data-msg="计划单 ' + p.no + ' 已审核通过">审核</button>'
-        : '<span style="color:#8b93a1">—</span>'
-    ])
-    return tablePage('采购计划', '门店提交 · 审核后进入分派',
-      '<button class="btn" data-act="toast" data-msg="已导出采购计划">导出</button>',
-      null, ['计划单号', '门店', '品项', '金额', '状态', '提交时间', '操作'], rows, [2, 3])
+    const pending = D.plans.filter(p => p.status === '待审核').length
+    return crudCard('plans', '采购计划', '门店提交 · 审核后进入分派' + (pending ? ' · ' + pending + ' 单待审核' : ''),
+      null, ['计划单号', '门店', '品项', '金额', '状态', '提交时间'], D.plans, [2, 3])
   }
 
   function pageDispatch() {
@@ -525,24 +873,20 @@
   }
 
   function pageSuppliers() {
-    const rows = D.suppliers.map(s => [
-      '<span class="name">' + s.name + '</span><br><span style="color:#8b93a1;font-size:11px">' + s.code + '</span>',
-      '<span class="tag ' + (s.type === '内部' ? 'blue' : '') + '">' + s.type + '</span>',
-      s.settle, s.credit + ' 天', '<span class="strong">' + s.score + '</span>', tag(s.status),
-      btn('查看', '供应商 ' + s.name + ' 的档案与绩效')
-    ])
-    return tablePage('供应商', D.suppliers.length + ' 家 · 平均评分 88',
-      '<button class="btn" data-act="toast" data-msg="供应商准入：上传资质后审批">新增供应商</button>',
-      null, ['供应商', '类型', '结算方式', '账期', '评分', '状态', '操作'], rows, [3, 4])
+    const avg = Math.round(D.suppliers.reduce((a, s) => a + Number(s.score || 0), 0) / (D.suppliers.length || 1))
+    return crudCard('suppliers', '供应商', D.suppliers.length + ' 家 · 平均评分 ' + avg,
+      null, ['供应商', '类型', '结算方式', '账期', '评分', '状态'], D.suppliers, [3, 4])
   }
 
   function pageRecons() {
-    const rows = D.recons.map(r => [
+    const rows = D.recons.map((r, i) => [
       '<span class="name">' + r.supplier + '</span>', r.period,
       '<span class="strong">' + r.payable + '</span>',
       r.diff === '0.00' ? '<span style="color:#8b93a1">0.00</span>' : '<span style="color:#bb2d22">' + r.diff + '</span>',
       tag(r.status), r.date,
-      r.status === '待确认' ? btn('确认', '已确认 ' + r.supplier + ' 的对账单', true) : btn('明细', '查看对账明细')
+      r.status === '待确认'
+        ? '<button class="btn sm primary" data-act="status-list" data-list="recons" data-idx="' + i + '" data-status="已确认" data-next="已确认 ' + r.supplier + ' 的对账单">确认</button>'
+        : '<button class="btn sm" data-act="toast" data-msg="查看对账明细">明细</button>'
     ])
     return tablePage('采购对账', '供应商发起 · 采购确认',
       '<button class="btn" data-act="toast" data-msg="已发起对账">发起对账</button>',
@@ -572,43 +916,29 @@
   }
 
   function pageStocktakes() {
-    const rows = D.stocktakes.map(s => [
-      '<span class="name">' + s.no + '</span>', s.store, s.wh, s.type,
-      '<span style="color:' + (s.diff.indexOf('-') === 0 ? '#bb2d22' : '#1f8a4c') + ';font-weight:600">' + s.diff + '</span>',
-      tag(s.status),
-      s.status === '待审核' ? btn('审核', '盘点单 ' + s.no + ' 已审核', true) : btn('明细', '查看盘点明细')
-    ])
-    return tablePage('盘点单', '月度全盘与循环盘点',
-      '<button class="btn primary" data-act="toast" data-msg="已下发本月盘点任务到 12 家门店">下发盘点任务</button>',
-      null, ['盘点单', '门店', '仓库', '类型', '差异金额', '状态', '操作'], rows, [4])
+    return crudCard('stocktakes', '盘点单', '月度全盘与循环盘点',
+      null, ['盘点单', '门店', '仓库', '类型', '差异金额', '状态'], D.stocktakes, [4],
+      '<button class="btn" data-act="toast" data-msg="已下发本月盘点任务到 12 家门店">下发盘点任务</button>')
   }
 
   function pageTransfers() {
-    const rows = D.transfers.map(t => [
-      '<span class="name">' + t.no + '</span>', t.from, t.to, t.items, tag(t.status), t.time,
-      btn('查看', '查看调拨单 ' + t.no)
-    ])
-    return tablePage('调拨单', '中央厨房 → 门店 · 门店间调拨',
-      '<button class="btn primary" data-act="toast" data-msg="新建调拨：选择调出仓与调入仓">新建调拨</button>',
-      null, ['调拨单', '调出方', '调入方', '品项', '状态', '时间', '操作'], rows, [3])
+    return crudCard('transfers', '调拨单', '中央厨房 → 门店 · 门店间调拨',
+      null, ['调拨单', '调出方', '调入方', '品项', '状态', '时间'], D.transfers, [3])
   }
 
   /* ================= 财务 ================= */
   function pageExpenses() {
-    const rows = D.expenses.map(e => [
-      '<span class="name">' + e.no + '</span>', e.store, e.reason, e.cat,
-      '<span class="strong">' + e.amount + '</span>', tag(e.status), e.who, e.time,
-      e.status === '待审批' ? btn('审批', '已审批 ' + e.no, true) : btn('查看', '查看费用明细')
-    ])
-    const total = D.expenses.reduce((s, e) => s + parseFloat(e.amount), 0)
+    const total = D.expenses.reduce((s, e) => s + parseFloat(String(e.amount).replace(/,/g, '') || 0), 0)
+    const pending = D.expenses.filter(e => e.status === '待审批').length
+    const passed = D.expenses.filter(e => e.status === '已通过').length
+    const rejected = D.expenses.filter(e => e.status === '已驳回').length
     return kpiRow([
       { label: '本月费用', value: fmt(total.toFixed(2)), unit: '元' },
-      { label: '待审批', value: 2, unit: '笔', delta: '需处理', tone: 'warn' },
-      { label: '已通过', value: 2, unit: '笔' },
-      { label: '已驳回', value: 1, unit: '笔' }
-    ]) + tablePage('费用报销', '11 类费用 · 审批后进核算表',
-      '<button class="btn" data-act="toast" data-msg="已导出费用明细">导出</button>',
-      null, ['单号', '门店', '事由', '费用类别', '金额', '状态', '提交人', '日期', '操作'], rows, [4])
+      { label: '待审批', value: pending, unit: '笔', delta: pending ? '需处理' : '已清空', tone: pending ? 'warn' : 'up' },
+      { label: '已通过', value: passed, unit: '笔' },
+      { label: '已驳回', value: rejected, unit: '笔' }
+    ]) + crudCard('expenses', '费用报销', '11 类费用 · 审批后进核算表',
+      null, ['单号', '门店', '事由', '费用类别', '金额', '状态', '提交人', '日期'], D.expenses, [4])
   }
 
   function pageFinance() {
@@ -655,34 +985,27 @@
 
   /* ================= 人事 ================= */
   function pageStaff() {
-    const rows = D.staff.map(s => [
-      s.code, '<span class="name">' + s.name + '</span>', s.store, s.role, s.join, tag(s.status),
-      btn('查看', '员工 ' + s.name + ' 的档案')
-    ])
+    const active = D.staff.filter(s => s.status === '在职').length
+    const prob = D.staff.filter(s => s.status === '试用期').length
     return kpiRow([
-      { label: '在职', value: 126, unit: '人' },
-      { label: '试用期', value: 8, unit: '人' },
+      { label: '在职', value: active, unit: '人' },
+      { label: '试用期', value: prob, unit: '人' },
       { label: '本月入职', value: 3, unit: '人', delta: '+3', tone: 'up' },
       { label: '本月离职', value: 1, unit: '人', delta: '离职率 4.2%', tone: 'down' }
-    ]) + tablePage('员工档案', '在职、试用与离职',
-      '<button class="btn primary" data-act="toast" data-msg="新增员工：录入基本信息并开通账号">新增员工</button>' +
-      '<button class="btn" data-act="toast" data-msg="已导出员工花名册">导出</button>',
-      null, ['工号', '姓名', '门店', '岗位', '入职日', '状态', '操作'], rows)
+    ]) + crudCard('staff', '员工档案', '在职、试用与离职',
+      null, ['工号', '姓名', '门店', '岗位', '入职日', '状态'], D.staff)
   }
 
   function pageContracts() {
-    const rows = D.contracts.map(c => [
-      '<span class="name">' + c.name + '</span>', c.store, c.contract, c.health, tag(c.status),
-      btn('处理', '处理 ' + c.name + ' 的合同/健康证')
-    ])
+    const soon = D.contracts.filter(c => c.status !== '正常').length
     return kpiRow([
       { label: '30 天内合同到期', value: 2, unit: '人' },
       { label: '30 天内健康证到期', value: 1, unit: '人', delta: '陈小燕', tone: 'down' },
       { label: '已过期', value: 1, unit: '人', delta: '需立即处理', tone: 'down' },
       { label: '证照齐全率', value: '96.2', unit: '%' }
-    ]) + tablePage('合同与健康证', '到期前 30 天自动提醒',
-      '<button class="btn" data-act="toast" data-msg="已发送到期提醒">发送提醒</button>',
-      null, ['姓名', '门店', '合同到期', '健康证到期', '状态', '操作'], rows)
+    ]) + crudCard('contracts', '合同与健康证', '到期前 30 天自动提醒' + (soon ? ' · ' + soon + ' 人待处理' : ''),
+      null, ['姓名', '门店', '合同到期', '健康证到期', '状态'], D.contracts,
+      null, '<button class="btn" data-act="toast" data-msg="已发送到期提醒">发送提醒</button>')
   }
 
   function pagePayroll() {
@@ -697,24 +1020,13 @@
 
   /* ================= 培训 ================= */
   function pageDocs() {
-    const rows = D.docs.map(d => [
-      '<span class="name">' + d.title + '</span>',
-      '<span class="tag ' + (d.cat === '安全' ? 'danger' : (d.cat === '产品' ? 'blue' : '')) + '">' + d.cat + '</span>',
-      d.version, d.read, d.updated, btn('管理', '编辑资料：' + d.title)
-    ])
-    return tablePage('资料库', '安全 / 制度 / 产品 / 管理',
-      '<button class="btn primary" data-act="toast" data-msg="上传资料：支持 PDF 与图片">上传资料</button>',
-      null, ['标题', '分类', '版本', '阅读率', '更新时间', '操作'], rows)
+    return crudCard('docs', '资料库', '安全 / 制度 / 产品 / 管理 · ' + D.docs.length + ' 份',
+      null, ['标题', '分类', '版本', '阅读率', '更新时间'], D.docs)
   }
 
   function pageQuizzes() {
-    const rows = D.quizzes.map(q => [
-      '<span class="name">' + q.name + '</span>', q.count + ' 题', q.scope, q.updated,
-      btn('管理题目', '编辑题库：' + q.name)
-    ])
-    return tablePage('题库', '按岗位与场景分类',
-      '<button class="btn primary" data-act="toast" data-msg="新建题库：支持模板导入">新建题库</button>',
-      null, ['题库', '题数', '使用场景', '最近更新', '操作'], rows, [1])
+    return crudCard('quizzes', '题库', '按岗位与场景分类 · ' + D.quizzes.length + ' 个题库',
+      null, ['题库', '题数', '使用场景', '最近更新'], D.quizzes, [1])
   }
 
   function pageExams() {
@@ -735,30 +1047,13 @@
 
   /* ================= 会员 ================= */
   function pageMembers() {
-    const rows = D.members.map(m => [
-      '<span class="name">' + m.name + '</span>', m.phone,
-      '<span class="tag ' + (m.level === '金卡' ? 'warn' : (m.level === '银卡' ? 'blue' : '')) + '">' + m.level + '</span>',
-      '<span class="strong">' + m.balance + '</span>', m.last, m.store, btn('详情', '会员 ' + m.name + ' 的消费明细')
-    ])
-    return kpiRow([
-      { label: '会员总数', value: '1,286', unit: '人' },
-      { label: '本月新增', value: 38, unit: '人', delta: '+38', tone: 'up' },
-      { label: '储值余额', value: '46,920', unit: '元' },
-      { label: '会员消费占比', value: '31.4', unit: '%' }
-    ]) + tablePage('会员', '储值与最近消费',
-      '<button class="btn" data-act="toast" data-msg="已导出会员名单">导出</button>',
-      null, ['姓名', '手机号', '等级', '储值余额', '最近消费', '门店', '操作'], rows, [3])
+    return crudCard('members', '会员', '储值与最近消费 · 共 ' + D.members.length + ' 人',
+      null, ['姓名', '手机号', '等级', '储值余额', '最近消费', '门店'], D.members, [3])
   }
 
   function pageCampaigns() {
-    const rows = D.campaigns.map(c => [
-      '<span class="name">' + c.name + '</span>', c.type, c.period, c.used, '<span class="strong">' + c.revenue + '</span>',
-      '<span style="color:' + (parseFloat(c.roi) >= 2.5 ? '#1f8a4c' : '#15181e') + ';font-weight:600">' + c.roi + '</span>',
-      btn('复盘', '查看活动 ' + c.name + ' 的完整复盘')
-    ])
-    return tablePage('营销活动', '券、满减、团购与 ROI',
-      '<button class="btn primary" data-act="toast" data-msg="新建活动：选券种与适用门店">新建活动</button>',
-      null, ['活动', '类型', '时间', '核销量', '带动营业额', 'ROI', '操作'], rows, [3, 4, 5])
+    return crudCard('campaigns', '营销活动', '券、满减、团购与 ROI',
+      null, ['活动', '类型', '时间', '核销量', '带动营业额', 'ROI'], D.campaigns, [3, 4, 5])
   }
 
   /* ================= 数据 ================= */
@@ -830,20 +1125,26 @@
       logRow('开启「成本卡变更需审批」', '陈晓', '12-05 10:12') +
       logRow('调整「盘点差异超 5% 需复盘」阈值', '李敏', '11-28 09:40') +
       logRow('新增「供应商可主动发起对账」', '张伟', '11-20 14:05') +
-      '</div></div></div>'
+      '</div></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>演示数据</h3>' +
+      '<span class="sub">你在本页的增删改会保存在这台电脑的浏览器里</span>' +
+      '<div class="right"><button class="btn" data-act="reset-demo">恢复初始数据</button></div></div>' +
+      '<div class="card-b" style="color:#4a5160;line-height:1.9">' +
+      '新建、编辑、删除、审批的结果都会记住，刷新不会丢。换一台电脑或换浏览器会回到初始演示数据。' +
+      '</div></div>'
   }
 
   function pageRoles() {
     const counts = { '集团管理员': 2, '区域经理': 6, '采购员': 3, '商品部': 4, '财务': 2, '门店店长': 12 }
     const rows = D.roles.map(r => [
-      '<span class="strong">' + r.name + '</span>',
+      '<span class="strong">' + esc(r.name) + '</span>',
       (counts[r.name] || 0) + ' 人',
-      r.scope, r.perms,
-      btn('配置', '配置角色：' + r.name)
+      esc(r.scope), esc(r.perms),
+      rowOps('roles', r)
     ])
-    return tablePage('角色权限', '功能 / 数据 / 字段三层',
-      '<button class="btn primary" data-act="toast" data-msg="新增角色：先选权限模板">新增角色</button>',
-      null, ['角色', '人数', '数据范围', '权限', '操作'], rows, [1]) +
+    return card('角色权限', '功能 / 数据 / 字段三层',
+      '<button class="btn primary" data-act="new" data-mod="roles">新增角色</button>',
+      table(['角色', '人数', '数据范围', '权限', '操作'], rows, [1])) +
       '<div class="card"><div class="card-h"><h3>权限说明</h3></div><div class="card-b" style="color:#4a5160;line-height:1.9">' +
       '功能权限：菜单与按钮，决定能看到什么。<br>' +
       '数据权限：按组织树（集团 / 区域 / 门店）与品类、供应商范围。<br>' +
@@ -1324,6 +1625,27 @@
       '<button class="btn primary" data-act="toast" data-msg="已另存为新版本，待商品部审批">另存新版本</button>')
   }
 
+  function bomView(code) {
+    const b = D.boms.find(x => x.code === code)
+    if (!b) return
+    const d = D.dishes.find(x => x.name === b.dish)
+    if (d && d.hasBom && D.bom && D.bom.code !== code) {
+      // 只有示例成本卡有完整配方；其它卡片给出结构说明
+    }
+    if (d && d.hasBom && (D.bom.code === code || b.code === 'B001')) { dishDrawer(d.code); return }
+    openDrawer(b.dish + ' · ' + b.code,
+      '<div class="section-title">成本卡</div>' +
+      '<div class="kv"><span class="k">范围</span><span class="v">' + esc(b.scope) + '</span></div>' +
+      '<div class="kv"><span class="k">版本</span><span class="v">' + esc(b.version) + '</span></div>' +
+      '<div class="kv"><span class="k">成本</span><span class="v">' + esc(b.cost) + ' 元 · 成本率 ' + esc(b.rate) + '</span></div>' +
+      '<div class="kv"><span class="k">生效日</span><span class="v">' + esc(b.effective) + '</span></div>' +
+      '<div class="kv"><span class="k">状态</span><span class="v">' + esc(b.status) + '</span></div>' +
+      '<div class="section-title">配方明细</div>' +
+      '<div class="empty">这张演示成本卡没有录入物料行。新建成本卡后，可在此维护"净用量 ÷ 净料率 = 毛用量"。</div>',
+      '<button class="btn" data-act="close-drawer">关闭</button>' +
+      '<button class="btn primary" data-act="edit" data-mod="boms" data-idx="' + D.boms.indexOf(b) + '">编辑</button>')
+  }
+
   function dispatchModal(no) {
     openModal('分派：' + no,
       '<div class="field"><label>供应商</label>' +
@@ -1341,8 +1663,23 @@
     const act = el.dataset.act
 
     if (act === 'go') { go(el.dataset.page); return }
+    if (act === 'new') { openForm(el.dataset.mod, -1); return }
+    if (act === 'edit') { openForm(el.dataset.mod, Number(el.dataset.idx)); return }
+    if (act === 'del') { delRec(el.dataset.mod, Number(el.dataset.idx)); return }
+    if (act === 'save-form') { saveForm(el.dataset.mod, Number(el.dataset.idx)); return }
+    if (act === 'export') { exportModule(el.dataset.mod); return }
+    if (act === 'reset-demo') { resetDemo(); return }
+    if (act === 'status-list') {
+      setListStatus(el.dataset.list, Number(el.dataset.idx), el.dataset.status, el.dataset.next)
+      return
+    }
+    if (act === 'set-status') {
+      setStatus(el.dataset.mod, Number(el.dataset.idx), el.dataset.status, el.dataset.next)
+      return
+    }
     if (act === 'store') { storeDrawer(el.dataset.code); return }
     if (act === 'dish') { dishDrawer(el.dataset.code); return }
+    if (act === 'bom-view') { bomView(el.dataset.code); return }
     if (act === 'order-tab') { state.orderStatus = el.dataset.status; render(); return }
     if (act === 'dispatch') { dispatchModal(el.dataset.no); return }
     if (act === 'confirm-dispatch') {
@@ -1480,6 +1817,8 @@
 
   const initial = location.hash.replace('#', '')
   if (PAGES[initial]) state.page = initial
+
+  restore()
 
   if (window.API && API.isDemo()) {
     setConn('demo', '演示模式')
