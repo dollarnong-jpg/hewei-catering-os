@@ -1651,6 +1651,7 @@
       if (el.dataset.tip) return
       const act = el.dataset.act
       let tip = TIP_BY_ACT[act] || ''
+      if (!tip && act.indexOf('filter-') === 0) tip = '按这个条件筛选列表'
       if ((act === 'new' || act === 'export') && el.dataset.mod && MODULES[el.dataset.mod]) {
         tip = (act === 'new' ? '新建' : '导出') + MODULES[el.dataset.mod].name + (act === 'new' ? '：填写后点保存' : '为 CSV')
       }
