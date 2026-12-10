@@ -11,6 +11,7 @@
     { group: '概览', items: [{ id: 'dashboard', label: '经营驾驶舱', icon: '◈', perm: 'dash' }] },
     { group: '门店运营', items: [
       { id: 'stores', label: '门店管理', icon: '▤', perm: 'store' },
+      { id: 'storemap', label: '门店地图', icon: '◉', perm: 'store' },
       { id: 'revenue', label: '营收日报', icon: '▥', perm: 'revenue' },
       { id: 'inspections', label: '运营检查', icon: '✓', perm: 'ops' },
       { id: 'cleaning', label: '周清洁', icon: '⌗', perm: 'ops' },
@@ -62,7 +63,7 @@
   ]
 
   const TITLES = {
-    dashboard: '经营驾驶舱', stores: '门店管理', revenue: '营收日报',
+    dashboard: '经营驾驶舱', stores: '门店管理', storemap: '门店地图', revenue: '营收日报',
     inspections: '运营检查', cleaning: '周清洁', schedules: '排班', attendance: '考勤',
     products: '菜品档案', boms: 'BOM 成本卡', plans: '采购计划', dispatch: '分派看板',
     purchase: '采购订单', suppliers: '供应商', recons: '采购对账',
@@ -78,6 +79,7 @@
   const SUBTITLES = {
     dashboard: '华南大区 · 12 家门店 · 数据更新至 20:40',
     stores: '门店档案、营业状态与本月经营',
+    storemap: '门店分布 · 按区域查看与导出',
     revenue: '门店填报的营收日报与总部复核',
     inspections: 'QSC 巡检、食安专项与整改闭环',
     cleaning: '周清洁计划完成情况',
@@ -160,7 +162,7 @@
     page: 'dashboard',
     storeRegion: '全部', storeType: '全部', storeKeyword: '',
     dishCat: '全部', dishKeyword: '', onlyNoBom: false,
-    orderStatus: '全部', invStore: '天河店',
+    orderStatus: '全部', invStore: '天河店', mapRegion: '全部',
     finStore: '天河店', finMonth: '2026-11'
   }
 
@@ -233,6 +235,8 @@
 
   /* ---------------- 演示数据的增删改 ---------------- */
   const LS_KEY = 'duoduo-demo-v3'
+  const DRAFT_KEY = 'duoduo-draft'
+  let FORM_CTX = null
 
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
@@ -246,6 +250,210 @@
       D = Object.assign(window.BLANK(), saved)
       return true
     } catch (e) { return false }
+  }
+
+  /* ---------------- 地图 ---------------- */
+  const CITY_POINTS = [
+    { name: '广州', lng: 113.264, lat: 23.129 },
+    { name: '佛山', lng: 113.122, lat: 23.028 },
+    { name: '深圳', lng: 114.057, lat: 22.543 },
+    { name: '东莞', lng: 113.751, lat: 23.020 },
+    { name: '南宁', lng: 108.366, lat: 22.817 },
+    { name: '长沙', lng: 112.938, lat: 28.228 },
+    { name: '武汉', lng: 114.305, lat: 30.593 },
+    { name: '上海', lng: 121.473, lat: 31.230 },
+    { name: '杭州', lng: 120.155, lat: 30.274 },
+    { name: '北京', lng: 116.407, lat: 39.904 },
+    { name: '成都', lng: 104.066, lat: 30.572 },
+    { name: '西安', lng: 108.948, lat: 34.263 }
+  ]
+
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve(window.L)
+    if (window.__leafletLoading) return window.__leafletLoading
+    window.__leafletLoading = new Promise(function (resolve, reject) {
+      const css = document.createElement('link')
+      css.rel = 'stylesheet'
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+      document.head.appendChild(css)
+      const js = document.createElement('script')
+      js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+      js.onload = function () { resolve(window.L) }
+      js.onerror = function () { reject(new Error('地图组件加载失败')) }
+      document.head.appendChild(js)
+    })
+    return window.__leafletLoading
+  }
+
+  function nearestCity(lng, lat) {
+    let best = CITY_POINTS[0], bd = Infinity
+    CITY_POINTS.forEach(function (c) {
+      const d = Math.pow(c.lng - lng, 2) + Math.pow(c.lat - lat, 2)
+      if (d < bd) { bd = d; best = c }
+    })
+    return best
+  }
+
+  function openGeoPicker() {
+    saveDraft()
+    window.__geoReturn = FORM_CTX ? { key: FORM_CTX.key, idx: FORM_CTX.idx } : null
+    FORM_CTX = null
+    window.__picked = null
+    openModal('地图选点',
+      '<div id="pickMap" style="height:340px;border-radius:8px;overflow:hidden;background:#eef2f0"></div>' +
+      '<div id="pickInfo" style="margin-top:10px;font-size:12.5px;color:#4a5160;line-height:1.7">' +
+      '在地图上点击门店位置（或拖动标记），会自动填入经纬度并推荐区域。</div>',
+      '<button class="btn" data-act="geo-back">返回</button>' +
+      '<button class="btn primary" data-act="confirm-geo">使用这个位置</button>')
+    setTimeout(function () {
+      loadLeaflet().then(function (L) {
+        const start = [23.129, 113.264]
+        const map = L.map('pickMap').setView(start, 5)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18, attribution: '© OpenStreetMap'
+        }).addTo(map)
+        const marker = L.marker(start, { draggable: true }).addTo(map)
+        function update(lat, lng) {
+          marker.setLatLng([lat, lng])
+          const city = nearestCity(lng, lat)
+          window.__picked = { lat: lat.toFixed(6), lng: lng.toFixed(6), city: city.name }
+          const info = $('#pickInfo')
+          if (info) info.innerHTML = '已选：<b>' + city.name + '</b> · 纬度 ' + lat.toFixed(6) + ' · 经度 ' + lng.toFixed(6)
+        }
+        map.on('click', function (e) { update(e.latlng.lat, e.latlng.lng) })
+        marker.on('dragend', function () { const q = marker.getLatLng(); update(q.lat, q.lng) })
+        window.__pickMap = map
+        setTimeout(function () { map.invalidateSize() }, 150)
+      }).catch(function () {
+        const box = $('#pickMap')
+        if (box) box.innerHTML = '<div style="padding:24px;color:#8b93a1;font-size:13px;line-height:1.9">' +
+          '地图组件需要联网加载，当前不可用。<br>可以直接填写下面的经纬度，或稍后重试。</div>'
+      })
+    }, 0)
+  }
+
+  function backToForm() {
+    const back = window.__geoReturn
+    if (back && MODULES[back.key]) openForm(back.key, back.idx)
+    else closeModal()
+  }
+
+  function confirmGeo() {
+    const p = window.__picked
+    if (!p) { toast('请先在地图上点一个位置'); return }
+    const back = window.__geoReturn
+    if (back && MODULES[back.key]) {
+      const draft = readDraft()
+      if (draft) {
+        draft.values.lng = p.lng
+        draft.values.lat = p.lat
+        if (!draft.values.address) draft.values.address = p.city
+        if (!draft.values.region) draft.values.region = p.city
+        try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch (e) {}
+      }
+      window.__geoReturn = null
+      openForm(back.key, back.idx)
+      toast('已选点：' + p.city)
+      return
+    }
+    if ($('#f_lng')) $('#f_lng').value = p.lng
+    if ($('#f_lat')) $('#f_lat').value = p.lat
+    closeModal()
+    toast('已选点：' + p.city)
+  }
+
+  function downloadText(filename, text, mime) {
+    const blob = new Blob(['\ufeff' + text], { type: mime || 'text/plain;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(function () { URL.revokeObjectURL(a.href) }, 1000)
+  }
+
+  function exportMapCSV() {
+    const lines = [['门店', '编码', '区域', '地址', '经度', '纬度'].join(',')]
+    D.stores.forEach(function (x) {
+      lines.push([x.name, x.code, x.region || '', x.address || '', x.lng || '', x.lat || '']
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"' }).join(','))
+    })
+    downloadText('门店坐标-' + new Date().toISOString().slice(0, 10) + '.csv', lines.join('\n'), 'text/csv;charset=utf-8')
+    toast('已导出门店坐标 CSV')
+  }
+
+  function exportMapPage() {
+    const pts = D.stores
+      .filter(function (x) { return x.lng && x.lat && !isNaN(parseFloat(x.lng)) })
+      .map(function (x) {
+        return { name: x.name, region: x.region || '', address: x.address || '', lng: parseFloat(x.lng), lat: parseFloat(x.lat) }
+      })
+    const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
+      '<title>' + esc(D.org.name || '门店地图') + ' · 门店分布</title>' +
+      '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">' +
+      '<style>body{margin:0;font:14px -apple-system,"PingFang SC",sans-serif}#map{height:100vh}' +
+      '.head{position:absolute;z-index:999;left:16px;top:16px;background:#fff;padding:10px 16px;border-radius:10px;' +
+      'box-shadow:0 6px 20px rgba(0,0,0,.12)}h1{margin:0;font-size:16px;color:#17352a}</style></head><body>' +
+      '<div class="head"><h1>' + esc(D.org.name || '门店地图') + ' · 门店分布</h1>' +
+      '<div style="color:#8b93a1;font-size:12px;margin-top:4px">共 ' + pts.length + ' 家门店 · ' +
+      new Date().toISOString().slice(0, 10) + '</div></div><div id="map"></div>' +
+      '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>' +
+      'var pts=' + JSON.stringify(pts) + ';' +
+      'var m=L.map("map").setView([23.13,113.26],5);' +
+      'L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(m);' +
+      'pts.forEach(function(p){L.marker([p.lat,p.lng]).addTo(m).bindPopup("<b>"+p.name+"</b><br>"+p.region+"<br>"+p.address)});' +
+      'if(pts.length>1){m.fitBounds(pts.map(function(p){return [p.lat,p.lng]}),{padding:[40,40]})}' +
+      '<\/script></body></html>'
+    downloadText('门店地图-' + new Date().toISOString().slice(0, 10) + '.html', html, 'text/html;charset=utf-8')
+    toast('已导出地图展示页，双击即可打开')
+  }
+
+  function pageStoreMap() {
+    const regions = ['全部'].concat(Array.from(new Set(D.stores.map(function (x) { return x.region || '未设置' }))))
+    const filter = '<select class="select" id="mapRegion" data-act="map-region">' +
+      regions.map(function (r) { return '<option' + (state.mapRegion === r ? ' selected' : '') + '>' + esc(r) + '</option>' }).join('') +
+      '</select>' +
+      '<span style="color:#8b93a1;font-size:12px;margin-left:auto">共 ' + D.stores.length + ' 家门店，' +
+      D.stores.filter(function (x) { return x.lng && x.lat }).length + ' 家已定位</span>'
+    setTimeout(initStoreMap, 0)
+    return card('门店地图', '按区域查看门店分布 · 可导出展示',
+      '<button class="btn" data-act="export-map">导出坐标 CSV</button>' +
+      '<button class="btn primary" data-act="export-map-page">导出展示页</button>',
+      filterBar(filter) +
+      '<div id="storeMap" style="height:480px;border-radius:10px;overflow:hidden;background:#eef2f0"></div>' +
+      '<div style="padding:10px 18px;color:#8b93a1;font-size:11.5px">地图 © OpenStreetMap 贡献者 · 需要联网加载</div>')
+  }
+
+  function initStoreMap() {
+    const box = $('#storeMap')
+    if (!box) return
+    loadLeaflet().then(function (L) {
+      if (window.__storeMap) { try { window.__storeMap.remove() } catch (e) {} window.__storeMap = null }
+      const map = L.map('storeMap').setView([23.13, 113.26], 5)
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '© OpenStreetMap'
+      }).addTo(map)
+      const list = D.stores.filter(function (x) {
+        return x.lng && x.lat && !isNaN(parseFloat(x.lng)) &&
+          (state.mapRegion === '全部' || (x.region || '未设置') === state.mapRegion)
+      })
+      list.forEach(function (x) {
+        L.marker([parseFloat(x.lat), parseFloat(x.lng)]).addTo(map)
+          .bindPopup('<b>' + esc(x.name) + '</b><br>' + esc(x.region || '') + ' · ' + esc(x.manager || '') +
+            '<br>' + esc(x.address || '未填写地址'))
+      })
+      if (list.length > 1) {
+        map.fitBounds(list.map(function (x) { return [parseFloat(x.lat), parseFloat(x.lng)] }), { padding: [40, 40] })
+      } else if (list.length === 1) {
+        map.setView([parseFloat(list[0].lat), parseFloat(list[0].lng)], 12)
+      }
+      window.__storeMap = map
+      setTimeout(function () { map.invalidateSize() }, 150)
+    }).catch(function () {
+      box.innerHTML = '<div style="padding:28px;color:#8b93a1;font-size:13px;line-height:1.9">' +
+        '地图组件需要联网加载，当前不可用。<br>门店坐标仍可导出 CSV。</div>'
+    })
   }
 
   function resetDemo() {
@@ -304,7 +512,8 @@
       fields: [
         { k: 'code', label: '门店编码', ph: 'GZ013', required: true },
         { k: 'name', label: '门店名称', required: true },
-        { k: 'region', label: '区域', type: 'select', options: ['广州', '佛山'] },
+        { k: 'region', label: '区域', ph: '例如：广州' },
+        { k: 'geo', label: '地址与地图', type: 'geo' },
         { k: 'type', label: '类型', type: 'select', options: ['直营', '加盟'] },
         { k: 'manager', label: '店长' },
         { k: 'seats', label: '座位数', type: 'number' },
@@ -506,9 +715,80 @@
       table(cols.concat(['操作']), rows, numCols))
   }
 
+  function collectValues(mod, rec) {
+    const o = {}
+    mod.fields.forEach(function (f) {
+      if (f.type === 'geo') {
+        o.address = rec.address == null ? '' : String(rec.address)
+        o.lng = rec.lng == null ? '' : String(rec.lng)
+        o.lat = rec.lat == null ? '' : String(rec.lat)
+      } else {
+        o[f.k] = rec[f.k] == null ? '' : String(rec[f.k])
+      }
+    })
+    return o
+  }
+
+  function collectForm(mod) {
+    const o = {}
+    mod.fields.forEach(function (f) {
+      if (f.type === 'geo') {
+        o.address = $('#f_address') ? $('#f_address').value : ''
+        o.lng = $('#f_lng') ? $('#f_lng').value : ''
+        o.lat = $('#f_lat') ? $('#f_lat').value : ''
+      } else {
+        const el = $('#f_' + f.k)
+        o[f.k] = el ? el.value : ''
+      }
+    })
+    return o
+  }
+
+  function readDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY)
+      return raw ? JSON.parse(raw) : null
+    } catch (e) { return null }
+  }
+
+  function saveDraft() {
+    if (!FORM_CTX) return
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        key: FORM_CTX.key,
+        idx: FORM_CTX.idx,
+        values: collectForm(MODULES[FORM_CTX.key])
+      }))
+    } catch (e) {}
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
+  }
+
+  function formDirty() {
+    if (!FORM_CTX) return false
+    if (FORM_CTX.fromDraft) return true
+    const mod = MODULES[FORM_CTX.key]
+    return JSON.stringify(collectForm(mod)) !== JSON.stringify(FORM_CTX.initial)
+  }
+
+  function tryCloseModal() {
+    if (FORM_CTX && formDirty()) {
+      if (!window.confirm('表单还没保存，确定放弃填写？')) return false
+    }
+    clearDraft()
+    FORM_CTX = null
+    closeModal()
+    return true
+  }
+
   function openForm(key, idx) {
     const mod = MODULES[key]
-    const rec = idx >= 0 ? mod.list()[idx] : {}
+    const rec = Object.assign({}, idx >= 0 ? mod.list()[idx] : {})
+    const draft = readDraft()
+    const fromDraft = !!(draft && draft.key === key && draft.idx === idx)
+    if (fromDraft) Object.assign(rec, draft.values)
     const body = mod.fields.map(f => {
       const v = rec[f.k] != null ? rec[f.k] : ''
       let input
@@ -516,32 +796,54 @@
         const opts = typeof f.options === 'function' ? f.options() : f.options
         input = '<select class="input" id="f_' + f.k + '">' +
           opts.map(o => '<option' + (String(v) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>'
+      } else if (f.type === 'geo') {
+        input = '<div style="display:flex;gap:8px;align-items:center">' +
+          '<input class="input" id="f_address" value="' + esc(rec.address || '') + '" placeholder="详细地址，例如：广州市天河区天河路 385 号">' +
+          '<button class="btn sm" type="button" data-act="pick-geo">地图选点</button></div>' +
+          '<div style="display:flex;gap:8px;margin-top:6px">' +
+          '<input class="input" id="f_lng" value="' + esc(rec.lng || '') + '" placeholder="经度，如 113.324">' +
+          '<input class="input" id="f_lat" value="' + esc(rec.lat || '') + '" placeholder="纬度，如 23.135">' +
+          '</div>'
       } else {
         const t = f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text')
         input = '<input class="input" id="f_' + f.k + '" type="' + t + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '">'
       }
-      return '<label class="field"><span>' + f.label +
-        (f.required ? ' <b style="color:#bb2d22">*</b>' : '') + '</span>' + input + '</label>'
+      const tag = f.type === 'geo' ? 'div' : 'label'
+      return '<' + tag + ' class="field"><span>' + f.label +
+        (f.required ? ' <b style="color:#bb2d22">*</b>' : '') + '</span>' + input + '</' + tag + '>'
     }).join('')
     openModal((idx >= 0 ? '编辑' : '新建') + mod.name,
       '<div class="form-grid">' + body + '</div>',
       '<button class="btn" data-act="close-modal">取消</button>' +
       '<button class="btn primary" data-act="save-form" data-mod="' + key + '" data-idx="' + idx + '">保存</button>')
+    FORM_CTX = { key: key, idx: idx, initial: collectValues(mod, rec), fromDraft: fromDraft }
+    const mb = $('#modalBody')
+    mb.oninput = saveDraft
+    mb.onchange = saveDraft
+    const nameEl = $('#f_' + (mod.fields[0] && mod.fields[0].k))
+    if (nameEl) setTimeout(function () { try { nameEl.focus() } catch (e) {} }, 30)
   }
 
   function saveForm(key, idx) {
     const mod = MODULES[key]
     const list = mod.list()
     const rec = idx >= 0 ? list[idx] : {}
+    const vals = collectForm(mod)
     for (const f of mod.fields) {
-      const el = $('#f_' + f.k)
-      if (!el) continue
-      const val = el.value.trim()
-      if (f.required && !val) { toast('请填写：' + f.label); el.focus(); return }
+      if (f.type === 'geo') {
+        rec.address = vals.address.trim()
+        rec.lng = vals.lng.trim()
+        rec.lat = vals.lat.trim()
+        continue
+      }
+      const val = (vals[f.k] || '').trim()
+      if (f.required && !val) { toast('请填写：' + f.label); return }
       rec[f.k] = f.type === 'number' && val !== '' ? Number(val) : val
     }
     if (idx < 0) list.unshift(rec)
     persist()
+    clearDraft()
+    FORM_CTX = null
     closeModal()
     render()
     toast((idx >= 0 ? '已保存：' : '已新建：') + (rec.dish || rec.name || rec.title || rec.no || mod.name))
@@ -1528,7 +1830,7 @@
   /* ---------------- 路由 ---------------- */
   const PAGES = {
     dashboard: pageDashboard,
-    stores: pageStores, revenue: pageRevenue, inspections: pageInspections,
+    stores: pageStores, storemap: pageStoreMap, revenue: pageRevenue, inspections: pageInspections,
     cleaning: pageCleaning, schedules: pageSchedules, attendance: pageAttendance,
     products: pageProducts, boms: pageBoms, plans: pagePlans, dispatch: pageDispatch,
     purchase: pagePurchase, suppliers: pageSuppliers, recons: pageRecons,
@@ -1560,6 +1862,8 @@
     renderNav()
     const bn = $('.brand .name')
     if (bn) bn.textContent = D.org.name || '总部运营后台'
+    const logo = $('.brand .logo')
+    if (logo) logo.textContent = String(D.org.short || D.org.name || '多').slice(0, 1)
     const foot = $('.side-foot')
     if (foot) foot.innerHTML = (D.org.region || '未设置区域') + ' · ' + D.stores.length + ' 家门店<br>' +
       (D.org.month ? '启用月份 ' + D.org.month : '待建立基础资料')
@@ -1791,7 +2095,11 @@
     if (!el) return
     const act = el.dataset.act
 
-    if (act === 'go') { go(el.dataset.page); return }
+    if (act === 'go') {
+      go(el.dataset.page)
+      document.body.classList.remove('nav-open')
+      return
+    }
     if (act === 'new') { openForm(el.dataset.mod, -1); return }
     if (act === 'edit') { openForm(el.dataset.mod, Number(el.dataset.idx)); return }
     if (act === 'del') { delRec(el.dataset.mod, Number(el.dataset.idx)); return }
@@ -1800,6 +2108,12 @@
     if (act === 'reset-demo') { resetDemo(); return }
     if (act === 'load-seed') { loadSeed(); return }
     if (act === 'save-brand') { saveBrand(); return }
+    if (act === 'pick-geo') { openGeoPicker(); return }
+    if (act === 'confirm-geo') { confirmGeo(); return }
+    if (act === 'geo-back') { backToForm(); return }
+    if (act === 'map-region') { state.mapRegion = el.value; render(); return }
+    if (act === 'export-map') { exportMapCSV(); return }
+    if (act === 'export-map-page') { exportMapPage(); return }
     if (act === 'status-list') {
       setListStatus(el.dataset.list, Number(el.dataset.idx), el.dataset.status, el.dataset.next)
       return
@@ -1845,7 +2159,7 @@
       return
     }
     if (act === 'close-drawer') { closeDrawer(); return }
-    if (act === 'close-modal') { closeModal(); return }
+    if (act === 'close-modal') { tryCloseModal(); return }
     if (act === 'toggle') {
       el.classList.toggle('on')
       const p = D.params.find(x => x.key === el.dataset.key)
@@ -1891,7 +2205,13 @@
     }
   })
 
-  $('#overlay').addEventListener('click', function () { closeDrawer(); closeModal() })
+  $('#overlay').addEventListener('click', function () {
+    closeDrawer()
+    if ($('#modal').classList.contains('show')) {
+      if (FORM_CTX) tryCloseModal()
+      else closeModal()
+    }
+  })
   $('#drawerClose').addEventListener('click', closeDrawer)
 
   document.addEventListener('change', function (e) {
@@ -1978,10 +2298,28 @@
                  : (allowedPages()[0] || 'dashboard')
       location.hash = state.page
       render()
-      if (!D.org.name) startOnboarding()
-      else toast('欢迎，' + AUTH.label)
+      if (!D.org.name) {
+        startOnboarding()
+      } else {
+        const d = readDraft()
+        if (d && MODULES[d.key]) {
+          openForm(d.key, d.idx)
+          toast('已恢复上次未保存的填写')
+        } else {
+          toast('欢迎，' + AUTH.label)
+        }
+      }
     })
   }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (FORM_CTX && formDirty()) { e.preventDefault(); e.returnValue = '' }
+  })
+
+  const menuBtn = $('#menuBtn')
+  if (menuBtn) menuBtn.addEventListener('click', function () { document.body.classList.toggle('nav-open') })
+  const navMask = $('#navMask')
+  if (navMask) navMask.addEventListener('click', function () { document.body.classList.remove('nav-open') })
 
   const initial = location.hash.replace('#', '')
   if (PAGES[initial]) state.page = initial
