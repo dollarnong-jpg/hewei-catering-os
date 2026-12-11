@@ -253,6 +253,54 @@
   }
 
   /* ---------------- 地图 ---------------- */
+  const AMAP_TILE = 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}'
+  const AMAP_OPTS = { subdomains: ['1', '2', '3', '4'], maxZoom: 18, attribution: '© 高德地图' }
+
+  const PLACES = [
+    ['广州市天河区', '广州', 113.3612, 23.1247], ['广州市越秀区', '广州', 113.2668, 23.1286],
+    ['广州市海珠区', '广州', 113.3172, 23.0838], ['广州市荔湾区', '广州', 113.2442, 23.1259],
+    ['广州市白云区', '广州', 113.2731, 23.1573], ['广州市番禺区', '广州', 113.3842, 22.9376],
+    ['广州市花都区', '广州', 113.2204, 23.4036], ['广州市增城区', '广州', 113.8107, 23.2905],
+    ['广州市黄埔区', '广州', 113.4595, 23.1066], ['广州市南沙区', '广州', 113.6080, 22.7713],
+    ['广州市从化区', '广州', 113.5867, 23.5488],
+    ['佛山市禅城区', '佛山', 113.1220, 23.0090], ['佛山市南海区', '佛山', 113.1570, 23.0360],
+    ['佛山市顺德区', '佛山', 113.2930, 22.8050], ['佛山市三水区', '佛山', 112.8970, 23.1560],
+    ['佛山市高明区', '佛山', 112.8930, 22.8990],
+    ['深圳市福田区', '深圳', 114.0550, 22.5210], ['深圳市罗湖区', '深圳', 114.1310, 22.5480],
+    ['深圳市南山区', '深圳', 113.9300, 22.5330], ['深圳市宝安区', '深圳', 113.8840, 22.5550],
+    ['深圳市龙岗区', '深圳', 114.2460, 22.7200],
+    ['东莞市', '东莞', 113.7510, 23.0200], ['中山市', '中山', 113.3920, 22.5170],
+    ['珠海市', '珠海', 113.5530, 22.2250], ['惠州市', '惠州', 114.4120, 23.0790],
+    ['江门市', '江门', 113.0810, 22.5790], ['肇庆市', '肇庆', 112.4650, 23.0470],
+    ['北京市', '北京', 116.4070, 39.9040], ['上海市', '上海', 121.4730, 31.2300],
+    ['天津市', '天津', 117.2000, 39.0840], ['重庆市', '重庆', 106.5510, 29.5630],
+    ['成都市', '成都', 104.0660, 30.5720], ['杭州市', '杭州', 120.1550, 30.2740],
+    ['南京市', '南京', 118.7970, 32.0600], ['苏州市', '苏州', 120.5850, 31.2990],
+    ['武汉市', '武汉', 114.3050, 30.5930], ['长沙市', '长沙', 112.9380, 28.2280],
+    ['郑州市', '郑州', 113.6250, 34.7460], ['西安市', '西安', 108.9480, 34.2630],
+    ['济南市', '济南', 117.1200, 36.6510], ['青岛市', '青岛', 120.3830, 36.0670],
+    ['沈阳市', '沈阳', 123.4290, 41.7960], ['大连市', '大连', 121.6150, 38.9140],
+    ['哈尔滨市', '哈尔滨', 126.5340, 45.8030], ['长春市', '长春', 125.3240, 43.8870],
+    ['石家庄市', '石家庄', 114.5140, 38.0420], ['太原市', '太原', 112.5490, 37.8570],
+    ['呼和浩特市', '呼和浩特', 111.6700, 40.8180], ['合肥市', '合肥', 117.2270, 31.8200],
+    ['福州市', '福州', 119.2960, 26.0740], ['厦门市', '厦门', 118.0890, 24.4790],
+    ['南昌市', '南昌', 115.8580, 28.6820], ['南宁市', '南宁', 108.3660, 22.8170],
+    ['海口市', '海口', 110.1990, 20.0440], ['贵阳市', '贵阳', 106.6300, 26.6470],
+    ['昆明市', '昆明', 102.8330, 24.8800], ['拉萨市', '拉萨', 91.1140, 29.6450],
+    ['兰州市', '兰州', 103.8340, 36.0610], ['西宁市', '西宁', 101.7780, 36.6170],
+    ['银川市', '银川', 106.2300, 38.4870], ['乌鲁木齐市', '乌鲁木齐', 87.6170, 43.7920],
+    ['香港特别行政区', '香港', 114.1690, 22.3190], ['澳门特别行政区', '澳门', 113.5490, 22.1990],
+    ['台北市', '台北', 121.5650, 25.0330]
+  ]
+
+  function searchPlaces(q) {
+    const k = String(q || '').trim()
+    if (!k) return []
+    return PLACES.filter(function (x) {
+      return x[0].indexOf(k) >= 0 || x[1].indexOf(k) >= 0
+    }).slice(0, 8)
+  }
+
   const CITY_POINTS = [
     { name: '广州', lng: 113.264, lat: 23.129 },
     { name: '佛山', lng: 113.122, lat: 23.028 },
@@ -300,36 +348,61 @@
     FORM_CTX = null
     window.__picked = null
     openModal('地图选点',
-      '<div id="pickMap" style="height:340px;border-radius:8px;overflow:hidden;background:#eef2f0"></div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:8px">' +
+      '<input class="input" id="geoQuery" placeholder="搜索城市或区县，例如：南宁 / 天河区" autocomplete="off">' +
+      '<button class="btn" type="button" data-act="geo-search">搜索</button></div>' +
+      '<div id="geoResults" style="margin-bottom:8px"></div>' +
+      '<div id="pickMap" style="height:300px;border-radius:8px;overflow:hidden;background:#eef2f0"></div>' +
       '<div id="pickInfo" style="margin-top:10px;font-size:12.5px;color:#4a5160;line-height:1.7">' +
-      '在地图上点击门店位置（或拖动标记），会自动填入经纬度并推荐区域。</div>',
+      '搜索地址后地图会自动定位，也可以直接点地图或拖动标记微调。</div>',
       '<button class="btn" data-act="geo-back">返回</button>' +
       '<button class="btn primary" data-act="confirm-geo">使用这个位置</button>')
     setTimeout(function () {
       loadLeaflet().then(function (L) {
         const start = [23.129, 113.264]
         const map = L.map('pickMap').setView(start, 5)
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 18, attribution: '© OpenStreetMap'
-        }).addTo(map)
+        L.tileLayer(AMAP_TILE, AMAP_OPTS).addTo(map)
         const marker = L.marker(start, { draggable: true }).addTo(map)
-        function update(lat, lng) {
+        function update(lat, lng, place) {
           marker.setLatLng([lat, lng])
           const city = nearestCity(lng, lat)
-          window.__picked = { lat: lat.toFixed(6), lng: lng.toFixed(6), city: city.name }
+          window.__picked = { lat: lat.toFixed(6), lng: lng.toFixed(6), city: city.name, place: place || '' }
           const info = $('#pickInfo')
-          if (info) info.innerHTML = '已选：<b>' + city.name + '</b> · 纬度 ' + lat.toFixed(6) + ' · 经度 ' + lng.toFixed(6)
+          if (info) info.innerHTML = '已选：<b>' + (place || city.name) + '</b> · 纬度 ' +
+            lat.toFixed(6) + ' · 经度 ' + lng.toFixed(6)
         }
+        window.__pickUpdate = update
         map.on('click', function (e) { update(e.latlng.lat, e.latlng.lng) })
         marker.on('dragend', function () { const q = marker.getLatLng(); update(q.lat, q.lng) })
         window.__pickMap = map
         setTimeout(function () { map.invalidateSize() }, 150)
+        const q = $('#geoQuery')
+        if (q) q.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); geoSearch() }
+        })
       }).catch(function () {
         const box = $('#pickMap')
         if (box) box.innerHTML = '<div style="padding:24px;color:#8b93a1;font-size:13px;line-height:1.9">' +
           '地图组件需要联网加载，当前不可用。<br>可以直接填写下面的经纬度，或稍后重试。</div>'
       })
     }, 0)
+  }
+
+  function geoSearch() {
+    const q = $('#geoQuery')
+    const box = $('#geoResults')
+    if (!q || !box) return
+    const list = searchPlaces(q.value)
+    if (!list.length) {
+      box.innerHTML = '<div style="color:#8b93a1;font-size:12.5px;padding:4px 2px">' +
+        '没有匹配的城市或区县。可以直接在地图上点选，或换个关键词。</div>'
+      return
+    }
+    box.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px">' + list.map(function (x) {
+      return '<button class="btn sm" type="button" data-act="geo-pick" data-name="' + esc(x[0]) +
+        '" data-city="' + esc(x[1]) + '" data-lng="' + x[2] + '" data-lat="' + x[3] + '">' + esc(x[0]) + '</button>'
+    }).join('') + '</div>'
+    decorateTips()
   }
 
   function backToForm() {
@@ -347,7 +420,7 @@
       if (draft) {
         draft.values.lng = p.lng
         draft.values.lat = p.lat
-        if (!draft.values.address) draft.values.address = p.city
+        if (!draft.values.address) draft.values.address = p.place || p.city
         if (!draft.values.region) draft.values.region = p.city
         try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch (e) {}
       }
@@ -401,7 +474,7 @@
       '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><script>' +
       'var pts=' + JSON.stringify(pts) + ';' +
       'var m=L.map("map").setView([23.13,113.26],5);' +
-      'L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(m);' +
+      'L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",{subdomains:["1","2","3","4"],maxZoom:18,attribution:"© 高德地图"}).addTo(m);' +
       'pts.forEach(function(p){L.marker([p.lat,p.lng]).addTo(m).bindPopup("<b>"+p.name+"</b><br>"+p.region+"<br>"+p.address)});' +
       'if(pts.length>1){m.fitBounds(pts.map(function(p){return [p.lat,p.lng]}),{padding:[40,40]})}' +
       '<\/script></body></html>'
@@ -422,7 +495,7 @@
       '<button class="btn primary" data-act="export-map-page">导出展示页</button>',
       filterBar(filter) +
       '<div id="storeMap" style="height:480px;border-radius:10px;overflow:hidden;background:#eef2f0"></div>' +
-      '<div style="padding:10px 18px;color:#8b93a1;font-size:11.5px">地图 © OpenStreetMap 贡献者 · 需要联网加载</div>')
+      '<div style="padding:10px 18px;color:#8b93a1;font-size:11.5px">地图 © 高德地图 · 需要联网加载</div>')
   }
 
   function initStoreMap() {
@@ -431,9 +504,7 @@
     loadLeaflet().then(function (L) {
       if (window.__storeMap) { try { window.__storeMap.remove() } catch (e) {} window.__storeMap = null }
       const map = L.map('storeMap').setView([23.13, 113.26], 5)
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18, attribution: '© OpenStreetMap'
-      }).addTo(map)
+      L.tileLayer(AMAP_TILE, AMAP_OPTS).addTo(map)
       const list = D.stores.filter(function (x) {
         return x.lng && x.lat && !isNaN(parseFloat(x.lng)) &&
           (state.mapRegion === '全部' || (x.region || '未设置') === state.mapRegion)
@@ -2111,6 +2182,19 @@
     if (act === 'pick-geo') { openGeoPicker(); return }
     if (act === 'confirm-geo') { confirmGeo(); return }
     if (act === 'geo-back') { backToForm(); return }
+    if (act === 'geo-search') { geoSearch(); return }
+    if (act === 'geo-pick') {
+      const lat = parseFloat(el.dataset.lat)
+      const lng = parseFloat(el.dataset.lng)
+      if (window.__pickMap) {
+        window.__pickUpdate(lat, lng, el.dataset.name)
+        window.__pickMap.setView([lat, lng], 14)
+      }
+      const info = $('#pickInfo')
+      if (info) info.innerHTML = '已选：<b>' + el.dataset.name + '</b> · 纬度 ' + lat.toFixed(6) + ' · 经度 ' + lng.toFixed(6)
+      window.__picked = { lat: lat.toFixed(6), lng: lng.toFixed(6), city: el.dataset.city, place: el.dataset.name }
+      return
+    }
     if (act === 'map-region') { state.mapRegion = el.value; render(); return }
     if (act === 'export-map') { exportMapCSV(); return }
     if (act === 'export-map-page') { exportMapPage(); return }
