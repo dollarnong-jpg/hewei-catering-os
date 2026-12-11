@@ -1,14 +1,28 @@
-/* 后端访问层。后端地址在这里改。 */
+/* 后端访问层。默认连本机；部署到静态托管时走演示模式。
+   连接真实后端：地址栏加 ?api=https://xxx-8080.app.github.dev，或在设置页点“连接后端”。 */
 window.API = (function () {
-  const BASE = (function () {
-    // 本地开发连本机后端；部署到 GitHub Pages 等静态托管时走离线演示模式
-    // 任何环境都可加 ?demo=1 强制进入演示模式
+  const KEY = 'duoduo-api'
+
+  function readSaved() {
+    try { return localStorage.getItem(KEY) || '' } catch (e) { return '' }
+  }
+
+  function resolveBase() {
+    const m = location.search.match(/[?&]api=([^&]+)/)
+    if (m) {
+      const u = decodeURIComponent(m[1]).replace(/\/+$/, '')
+      try { localStorage.setItem(KEY, u) } catch (e) {}
+      return u
+    }
+    const saved = readSaved()
+    if (saved) return saved.replace(/\/+$/, '')
     const h = location.hostname
     const local = h === 'localhost' || h === '127.0.0.1' || h === '' || location.protocol === 'file:'
     const forceDemo = /[?&]demo=1(&|$)/.test(location.search)
     return (local && !forceDemo) ? 'http://127.0.0.1:8080/api/v1' : ''
-  })()
+  }
 
+  const BASE = resolveBase()
   const DEMO = !BASE
   let token = ''
 
@@ -20,7 +34,6 @@ window.API = (function () {
     }
     const headers = { 'Content-Type': 'application/json' }
     if (token) headers.Authorization = 'Bearer ' + token
-
     const res = await fetch(BASE + path, {
       method: method || 'GET',
       headers: headers,
@@ -48,6 +61,15 @@ window.API = (function () {
     },
     get: function (p) { return call(p) },
     post: function (p, b) { return call(p, 'POST', b || {}) },
-    put: function (p, b) { return call(p, 'PUT', b || {}) }
+    put: function (p, b) { return call(p, 'PUT', b || {}) },
+    setBase: function (url) {
+      let u = String(url || '').trim().replace(/\/+$/, '')
+      if (!/\/api\/v1$/.test(u)) u += '/api/v1'
+      try { localStorage.setItem(KEY, u) } catch (e) {}
+      return u
+    },
+    clearBase: function () {
+      try { localStorage.removeItem(KEY) } catch (e) {}
+    }
   }
 })()

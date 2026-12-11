@@ -1914,6 +1914,16 @@
       logRow('调整「盘点差异超 5% 需复盘」阈值', '李敏', '11-28 09:40') +
       logRow('新增「供应商可主动发起对账」', '张伟', '11-20 14:05') +
       '</div></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>后端连接</h3>' +
+      '<span class="sub">' + (window.API && !API.isDemo() ? '已连接 ' + esc(API.BASE) : '演示模式 · 数据仅在本浏览器') + '</span>' +
+      '<div class="right">' +
+      '<button class="btn" data-act="connect-api">连接后端</button>' +
+      (window.API && !API.isDemo() ? '<button class="btn" data-act="disconnect-api">断开</button>' : '') +
+      '</div></div>' +
+      '<div class="card-b" style="color:#4a5160;line-height:1.9">' +
+      '连接后登录、数据读写都走后端，换设备也能看到同一份数据。<br>' +
+      '地址形如 <code>https://你的codespace-8080.app.github.dev/api/v1</code>（用 Codespaces 时自动生成）。' +
+      '</div></div>' +
       '<div class="card" style="margin-top:16px"><div class="card-h"><h3>演示数据</h3>' +
       '<span class="sub">你在本页的增删改会保存在这台电脑的浏览器里</span>' +
       '<div class="right">' +
@@ -2549,6 +2559,22 @@
     if (act === 'export') { exportModule(el.dataset.mod); return }
     if (act === 'reset-demo') { resetDemo(); return }
     if (act === 'load-seed') { loadSeed(); return }
+    if (act === 'connect-api') {
+      const cur = window.API && !API.isDemo() ? API.BASE : ''
+      const u = window.prompt('填写后端地址，例如 https://xxx-8080.app.github.dev', cur)
+      if (u === null) return
+      if (!u.trim()) { API.clearBase(); toast('已切回演示模式'); setTimeout(function () { location.reload() }, 500); return }
+      const base = API.setBase(u)
+      toast('已保存：' + base + '，正在重连')
+      setTimeout(function () { location.reload() }, 600)
+      return
+    }
+    if (act === 'disconnect-api') {
+      API.clearBase()
+      toast('已切回演示模式')
+      setTimeout(function () { location.reload() }, 500)
+      return
+    }
     if (act === 'save-brand') { saveBrand(); return }
     if (act === 'seed-store') { seedStoreData(); return }
     if (act === 'export-table') { exportTable(el.dataset.name); return }
