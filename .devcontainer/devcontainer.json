@@ -8,7 +8,7 @@
   "portsAttributes": {
     "8080": {
       "label": "多多餐饮 API",
-      "onAutoForward": "openPreview",
+      "onAutoForward": "notify",
       "visibility": "public"
     }
   },
