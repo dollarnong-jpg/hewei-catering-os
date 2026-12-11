@@ -408,11 +408,13 @@ window.BLANK = function () {
     pnl: { store: '', month: '', sections: [], summary: [] },
     params: JSON.parse(JSON.stringify(seed.params)),
     roles: JSON.parse(JSON.stringify(seed.roles)),
+    reports: JSON.parse(JSON.stringify(seed.reports)),
+    approvals: JSON.parse(JSON.stringify(seed.approvals)),
     plans: [], dispatchBoard: [], recons: [], suppliers: [], boms: [],
-    stocktakes: [], transfers: [], margin: [], daily: [], approvals: [],
+    stocktakes: [], transfers: [], margin: [], daily: [],
     revenueDays: [], inspections: [], cleaning: [], schedules: [], attendanceRows: [],
     expenses: [], vouchers: [], staff: [], contracts: [], payroll: [],
-    docs: [], quizzes: [], exams: [], members: [], campaigns: [], reports: [], logs: []
+    docs: [], quizzes: [], exams: [], members: [], campaigns: [], logs: []
   }
 }
 
