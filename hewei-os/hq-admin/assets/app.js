@@ -1233,6 +1233,7 @@
       '<button class="btn" data-act="wb-revenue">报营收</button>' +
       '<button class="btn" data-act="wb-expense">报费用</button>' +
       '<button class="btn" data-act="seed-store">生成模拟数据</button>' +
+      '<a class="btn" href="../store/index.html" target="_blank" style="text-decoration:none;text-align:center">门店端（手机网页版）</a>' +
       '</div>') +
     '<div class="grid grid-2">' +
       '<div class="card"><div class="card-h"><h3>本店订单</h3><span class="sub">待收货可直接确认</span>' +
