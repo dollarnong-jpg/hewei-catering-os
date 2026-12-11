@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Codespace 里启动后端，带自检与日志
+# Codespace 里启动后端：先释放 8080，再启动并自检
 set -u
-cd "$(dirname "$0")/hewei-os/backend" 2>/dev/null || cd /workspaces/hewei-catering-os/hewei-os/backend || exit 1
-pkill -f "python3 app.py" 2>/dev/null || true
+cd "$(dirname "$0")" || exit 1
+pkill -9 -f "app.py" 2>/dev/null || true
 sleep 1
+if command -v fuser >/dev/null 2>&1; then
+  fuser -k 8080/tcp 2>/dev/null || true
+  sleep 1
+fi
 HOST=0.0.0.0 PORT=8080 nohup python3 app.py > /tmp/api.log 2>&1 &
 sleep 3
 if curl -sf -m 3 http://127.0.0.1:8080/health >/dev/null 2>&1; then
