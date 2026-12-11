@@ -14,12 +14,14 @@ window.API = (function () {
       try { localStorage.setItem(KEY, u) } catch (e) {}
       return u
     }
+    const forceDemo = /[?&]demo=1(&|$)/.test(location.search)
+    if (forceDemo) return ''
     const saved = readSaved()
     if (saved) return saved.replace(/\/+$/, '')
+    if (window.API_DEFAULT) return String(window.API_DEFAULT).replace(/\/+$/, '')
     const h = location.hostname
     const local = h === 'localhost' || h === '127.0.0.1' || h === '' || location.protocol === 'file:'
-    const forceDemo = /[?&]demo=1(&|$)/.test(location.search)
-    return (local && !forceDemo) ? 'http://127.0.0.1:8080/api/v1' : ''
+    return local ? 'http://127.0.0.1:8080/api/v1' : ''
   }
 
   const BASE = resolveBase()
