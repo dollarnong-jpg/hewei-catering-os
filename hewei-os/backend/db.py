@@ -296,6 +296,9 @@ def reset():
 
 
 SCHEMA_EXTRA = """
+CREATE TABLE IF NOT EXISTS demo_state (
+  id INTEGER PRIMARY KEY, payload TEXT, updated_at TEXT
+);
 CREATE TABLE IF NOT EXISTS expenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, no TEXT, store_code TEXT, reason TEXT,
   category TEXT, amount TEXT, status TEXT, who TEXT, ts TEXT

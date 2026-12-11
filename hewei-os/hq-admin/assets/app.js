@@ -240,8 +240,30 @@
   const DRAFT_KEY = 'duoduo-draft'
   let FORM_CTX = null
 
+  let syncTimer = null
+
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+    if (window.API && !API.isDemo()) {
+      clearTimeout(syncTimer)
+      syncTimer = setTimeout(function () {
+        API.putState(JSON.stringify(D)).catch(function () {})
+      }, 500)
+    }
+  }
+
+  async function loadRemoteState() {
+    try {
+      const s = await API.getState()
+      if (s && s.payload) {
+        const saved = JSON.parse(s.payload)
+        ;['params', 'roles', 'reports', 'approvals'].forEach(function (k) {
+          if (!saved[k] || !saved[k].length) delete saved[k]
+        })
+        D = Object.assign(window.BLANK(), saved)
+        try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+      }
+    } catch (e) {}
   }
 
   function restore() {
@@ -2886,14 +2908,29 @@
       '<option value="' + a.phone + '">' + a.label + '（' + a.phone + '）</option>'
     ).join('')
     box.hidden = false
-    $('#loginForm').addEventListener('submit', function (e) {
+    $('#loginForm').addEventListener('submit', async function (e) {
       e.preventDefault()
       const phone = sel.value
-      if ($('#loginPwd').value !== '123456') {
-        toast('密码错误，演示密码为 123456')
-        return
+      const pwd = $('#loginPwd').value
+      if (window.API && !API.isDemo()) {
+        try {
+          const r = await API.login(phone, pwd)
+          const u = (r && r.user) || {}
+          const acc = ACCOUNTS.filter(function (a) { return a.role === u.role })[0] || ACCOUNTS[0]
+          AUTH.role = u.role || acc.role
+          AUTH.label = acc.label
+          AUTH.name = u.name || ''
+          AUTH.perms = u.permissions || ['*']
+          await loadRemoteState()
+          setConn('ok', '已连接后端')
+        } catch (err) {
+          toast('登录失败：' + ((err && err.message) || '后端不可用'))
+          return
+        }
+      } else {
+        if (pwd !== '123456') { toast('密码错误，演示密码为 123456'); return }
+        applyRole(ACCOUNTS.filter(function (a) { return a.phone === phone })[0])
       }
-      applyRole(ACCOUNTS.find(a => a.phone === phone))
       box.hidden = true
       renderRoleSwitch()
       const wanted = location.hash.replace('#', '')
@@ -2932,8 +2969,10 @@
   if (window.API && API.isDemo()) {
     setConn('demo', '演示模式')
     showLogin()
+  } else if (window.API) {
+    setConn('', '等待登录')
+    showLogin()
   } else {
     render()
-    syncRemote().then(() => syncExtras())
   }
 })()

@@ -627,3 +627,28 @@ def hq_store_trend(ctx):
         'labels': [r['biz_date'][5:] for r in rows],
         'values': [float(r['net']) for r in rows],
     }
+
+
+# ---------------- 共享演示状态（部署后在多台设备间同步） ----------------
+@route('GET', '/api/v1/demo-state')
+def demo_state_get(ctx):
+    row = db.one('SELECT payload, updated_at FROM demo_state WHERE id = 1')
+    if not row:
+        return {'payload': '', 'updatedAt': ''}
+    return {'payload': row['payload'] or '', 'updatedAt': row['updated_at'] or ''}
+
+
+@route('PUT', '/api/v1/demo-state')
+def demo_state_put(ctx):
+    payload = ctx.body.get('payload') or ''
+    if not isinstance(payload, str):
+        raise ApiError(40001, 'payload 必须是字符串')
+    if len(payload) > 2000000:
+        raise ApiError(40001, '数据过大')
+    ts = time.strftime('%Y-%m-%d %H:%M:%S')
+    row = db.one('SELECT id FROM demo_state WHERE id = 1')
+    if row:
+        db.execute('UPDATE demo_state SET payload=?, updated_at=? WHERE id=1', (payload, ts))
+    else:
+        db.execute('INSERT INTO demo_state (id, payload, updated_at) VALUES (1, ?, ?)', (payload, ts))
+    return {'updatedAt': ts}

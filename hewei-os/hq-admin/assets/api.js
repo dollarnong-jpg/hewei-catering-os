@@ -60,6 +60,8 @@ window.API = (function () {
       return d
     },
     get: function (p) { return call(p) },
+    getState: function () { return call('/demo-state') },
+    putState: function (payload) { return call('/demo-state', 'PUT', { payload: payload }) },
     post: function (p, b) { return call(p, 'POST', b || {}) },
     put: function (p, b) { return call(p, 'PUT', b || {}) },
     setBase: function (url) {

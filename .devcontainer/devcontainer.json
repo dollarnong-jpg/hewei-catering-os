@@ -1,8 +1,10 @@
 {
   "name": "多多餐饮系统 · 后端",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bullseye",
-  "postStartCommand": "bash -lc 'cd /workspaces/hewei-catering-os/hewei-os/backend && nohup python3 app.py > /tmp/api.log 2>&1 &'",
-  "forwardPorts": [8080],
+  "postStartCommand": "bash -lc 'cd /workspaces/hewei-catering-os/hewei-os/backend && HOST=0.0.0.0 PORT=8080 SEED=demo nohup python3 app.py > /tmp/api.log 2>&1 &'",
+  "forwardPorts": [
+    8080
+  ],
   "portsAttributes": {
     "8080": {
       "label": "多多餐饮 API",

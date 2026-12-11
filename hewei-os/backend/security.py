@@ -112,6 +112,7 @@ COMMON_PREFIXES = (
     '/api/v1/messages',
     '/api/v1/stores/options',
     '/api/v1/weather',
+    '/api/v1/demo-state',
 )
 
 # 端 → 允许的角色
