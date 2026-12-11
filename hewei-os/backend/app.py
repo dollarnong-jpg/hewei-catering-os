@@ -122,8 +122,16 @@ class Handler(BaseHTTPRequestHandler):
             access.info('%(method)s %(path)s %(status)s %(code)s %(ms)sms %(ip)s' % entry)
 
     def do_OPTIONS(self):
+        # 204 不能带包体，否则部分反代（Codespaces 隧道）会返回 500
         self._t0 = time.time()
-        self._send(204, {})
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', config.CORS_ORIGIN)
+        self.send_header('Access-Control-Allow-Headers',
+                         'Authorization, Content-Type, Idempotency-Key, X-Request-Id')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+        self.send_header('Access-Control-Max-Age', '86400')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def do_GET(self):
         self._dispatch('GET')
