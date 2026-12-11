@@ -10,6 +10,7 @@
   const NAV = [
     { group: '概览', items: [{ id: 'dashboard', label: '经营驾驶舱', icon: '◈', perm: 'dash' }] },
     { group: '门店运营', items: [
+      { id: 'workbench', label: '门店工作台', icon: '▣', perm: 'store' },
       { id: 'stores', label: '门店管理', icon: '▤', perm: 'store' },
       { id: 'storemap', label: '门店地图', icon: '◉', perm: 'store' },
       { id: 'revenue', label: '营收日报', icon: '▥', perm: 'revenue' },
@@ -63,7 +64,7 @@
   ]
 
   const TITLES = {
-    dashboard: '经营驾驶舱', stores: '门店管理', storemap: '门店地图', revenue: '营收日报',
+    dashboard: '经营驾驶舱', workbench: '门店工作台', stores: '门店管理', storemap: '门店地图', revenue: '营收日报',
     inspections: '运营检查', cleaning: '周清洁', schedules: '排班', attendance: '考勤',
     products: '菜品档案', boms: 'BOM 成本卡', plans: '采购计划', dispatch: '分派看板',
     purchase: '采购订单', suppliers: '供应商', recons: '采购对账',
@@ -78,6 +79,7 @@
 
   const SUBTITLES = {
     dashboard: '华南大区 · 12 家门店 · 数据更新至 20:40',
+    workbench: '以门店身份订货、收货、报营收、报费用',
     stores: '门店档案、营业状态与本月经营',
     storemap: '门店分布 · 按区域查看与导出',
     revenue: '门店填报的营收日报与总部复核',
@@ -162,7 +164,7 @@
     page: 'dashboard',
     storeRegion: '全部', storeType: '全部', storeKeyword: '',
     dishCat: '全部', dishKeyword: '', onlyNoBom: false,
-    orderStatus: '全部', invStore: '天河店', mapRegion: '全部',
+    orderStatus: '全部', invStore: '天河店', mapRegion: '全部', wbStore: '',
     finStore: '天河店', finMonth: '2026-11'
   }
 
@@ -1048,9 +1050,25 @@
         stepRow('2', '建菜品与成本卡', '先建菜品档案，再录 BOM 成本卡', 'products', '去建菜品') +
         stepRow('3', '维护供应商', '采购、订货、对账都要用到', 'suppliers', '去建供应商') +
         stepRow('4', '录入员工', '排班、考勤、薪资的前提', 'staff', '去录员工') +
+        stepRow('5', '一键生成模拟数据', '给现有门店补上营收、订单、费用，方便直接试用', 'workbench', '去生成') +
         '</div></div></div>'
     }
-    const kpi = D.kpi.map(k =>
+    const sumOf = function (name) {
+      return D.revenueDays.filter(function (r) { return r.store === name })
+        .reduce(function (a, r) { return a + (parseInt(String(r.revenue).replace(/,/g, ''), 10) || 0) }, 0)
+    }
+    const revTotal = D.stores.reduce(function (a, x) {
+      return a + (parseInt(String(x.revenue || '').replace(/,/g, ''), 10) || sumOf(x.name))
+    }, 0)
+    const pendingCnt = D.expenses.filter(function (e) { return e.status === '待审批' }).length +
+      D.orders.filter(function (o) { return o.status === '待收货' }).length
+    const kpi = [
+      { label: '本月营业额', value: revTotal ? (revTotal / 10000).toFixed(2) : '0', unit: '万', delta: revTotal ? '按门店汇总' : '待录入', tone: revTotal ? 'up' : 'flat' },
+      { label: '在营门店', value: D.stores.filter(function (x) { return x.status === '营业中' }).length, unit: '家', delta: '共 ' + D.stores.length + ' 家', tone: 'flat' },
+      { label: '待审批费用', value: D.expenses.filter(function (e) { return e.status === '待审批' }).length, unit: '笔', delta: '需处理', tone: 'warn' },
+      { label: '待收货订单', value: D.orders.filter(function (o) { return o.status === '待收货' }).length, unit: '单', delta: '需处理', tone: 'warn' },
+      { label: '异常待处理', value: pendingCnt, unit: '项', delta: pendingCnt ? '需处理' : '暂无', tone: pendingCnt ? 'warn' : 'flat' }
+    ].map(k =>
       '<div class="kpi"><div class="label">' + k.label + '</div>' +
       '<div class="value">' + k.value + '<small>' + k.unit + '</small></div>' +
       '<div class="delta ' + k.tone + '">' + k.delta + '</div></div>'
@@ -1069,25 +1087,31 @@
       ';margin-right:7px"></i>' + c.label + '</span><span style="color:#4a5160">' + c.value.toFixed(1) + '%</span></div>'
     ).join('')
 
-    const maxRev = Math.max.apply(null, D.ranking.map(r => parseFloat(r.revenue)))
-    const bars = D.ranking.slice(0, 8).map((r, i) =>
-      '<div class="bar-row"><span class="lbl">' + (i + 1) + '. ' + r.name + '</span>' +
-      '<span class="track"><span class="fill" style="width:' + (parseFloat(r.revenue) / maxRev * 100).toFixed(1) + '%"></span></span>' +
-      '<span class="val">' + r.revenue + '万</span></div>'
-    ).join('')
-
     const alerts = D.alerts.map(a =>
       '<div class="alert-item ' + a.level + '"><span class="bar"></span>' +
       '<div class="txt"><div class="t">' + a.title + '</div><div class="s">' + a.store + ' · ' + a.time + '</div></div>' +
       '<div class="v">' + a.value + '</div></div>'
     ).join('')
 
+    const trendRows = D.revenueDays.slice().reverse()
+    const trendLabels = trendRows.map(function (r) { return r.date.slice(5) })
+    const trendVals = trendRows.map(function (r) { return parseInt(String(r.revenue).replace(/,/g, ''), 10) || 0 })
+    const ranking = D.ranking.length ? D.ranking : D.stores
+      .map(function (x) { return { name: x.name, revenue: ((parseInt(String(x.revenue || '').replace(/,/g, ''), 10) || sumOf(x.name)) / 10000).toFixed(1) } })
+      .sort(function (a, b) { return parseFloat(b.revenue) - parseFloat(a.revenue) })
+    const maxRev = Math.max.apply(null, [0.1].concat(ranking.map(function (r) { return parseFloat(r.revenue) })))
+    const bars = ranking.slice(0, 8).map(function (r, i) {
+      return '<div class="bar-row"><span class="lbl">' + (i + 1) + '. ' + esc(r.name) + '</span>' +
+        '<span class="track"><span class="fill" style="width:' + Math.max(2, parseFloat(r.revenue) / maxRev * 100).toFixed(1) + '%"></span></span>' +
+        '<span class="val">' + esc(r.revenue) + '万</span></div>'
+    }).join('')
+
     return '<div class="grid grid-5" style="margin-bottom:16px">' + kpi + '</div>' +
       '<div class="grid grid-3-1">' +
         '<div class="card"><div class="card-h"><h3>营业额趋势</h3><span class="sub">近 30 天 · 单位：元</span></div>' +
-          '<div class="card-b" style="padding:10px 8px 4px">' + lineChart(D.trend.revenue, D.trend.labels) + '</div></div>' +
+          '<div class="card-b" style="padding:10px 8px 4px">' + lineChart(trendVals, trendLabels) + '</div></div>' +
         '<div class="card"><div class="card-h"><h3>成本结构</h3><span class="sub">占营业额</span></div>' +
-          (D.trend.revenue.length
+          (trendVals.length
             ? '<div class="card-b" style="display:flex;gap:18px;align-items:center">' +
               '<div>' + donut(cost) + '</div><div style="flex:1">' + legend + '</div></div>'
             : '<div class="card-b"><div class="empty">录入营收和费用后，这里显示成本结构</div></div>') + '</div>' +
@@ -1095,7 +1119,7 @@
       '<div class="grid grid-2">' +
         '<div class="card"><div class="card-h"><h3>门店营业额排名</h3><span class="sub">本月</span>' +
           '<div class="right"><button class="btn sm" data-act="go" data-page="stores">全部门店</button></div></div>' +
-          '<div class="card-b">' + (D.ranking.length
+          '<div class="card-b">' + (ranking.length
             ? '<div class="bars">' + bars + '</div>'
             : '<div class="empty">还没有门店营业额 · 录入营收后显示排名</div>') + '</div></div>' +
         '<div class="card"><div class="card-h"><h3>异常预警</h3><span class="sub">' + D.alerts.length + ' 条</span>' +
@@ -1105,6 +1129,121 @@
   }
 
   /* ================= 门店运营 ================= */
+  function todayStr(offset) {
+    const d = new Date()
+    d.setDate(d.getDate() - (offset || 0))
+    const p2 = function (n) { return String(n).padStart(2, '0') }
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())
+  }
+
+  function seedStoreData() {
+    if (!D.stores.length) { toast('请先新建门店'); return }
+    if (!D.suppliers.length) {
+      D.suppliers.push({ code: 'S001', name: '中央厨房', type: '内部', settle: '月结 30 天', credit: 30, score: 95, status: '合作中' })
+      D.suppliers.push({ code: 'S002', name: '华南生鲜', type: '食材', settle: '周结', credit: 7, score: 88, status: '合作中' })
+    }
+    if (!D.dishes.length) {
+      D.dishes.push({ code: 'D001', name: '腊味瓦煲饭', cat: '煲仔饭', price: '22.00', cost: '6.27', rate: '28.5%', sales: 0, status: '在售', hasBom: true })
+      D.dishes.push({ code: 'D002', name: '香菇滑鸡瓦煲饭', cat: '煲仔饭', price: '22.00', cost: '6.05', rate: '27.5%', sales: 0, status: '在售', hasBom: true })
+      D.boms.push({ code: 'B001', dish: '腊味瓦煲饭', scope: '集团版', version: 'v1', cost: '6.27', rate: '28.5%', effective: todayStr(0), status: '生效' })
+      D.boms.push({ code: 'B002', dish: '香菇滑鸡瓦煲饭', scope: '集团版', version: 'v1', cost: '6.05', rate: '27.5%', effective: todayStr(0), status: '生效' })
+    }
+    D.stores.forEach(function (st, si) {
+      const name = st.name
+      if (!D.revenueDays.some(function (r) { return r.store === name })) {
+        for (let i = 0; i < 7; i++) {
+          const rev = 8000 + ((si * 37 + i * 53) % 40) * 100
+          D.revenueDays.push({
+            date: todayStr(i), store: name, revenue: fmt(rev),
+            guests: 90 + (i * 7) % 50, net: fmt(Math.round(rev * 0.88)),
+            diff: i === 2 ? '-20.00' : '0.00', status: i === 1 ? '待复核' : '已提交'
+          })
+        }
+      }
+      if (!D.orders.some(function (o) { return o.store === name })) {
+        D.orders.push({ no: 'PO' + todayStr(0).replace(/-/g, '') + (10 + si) + '1', store: name,
+          supplier: '中央厨房', items: 3, amount: '1,280.00', status: '待收货', time: '今天 09:01', erp: false })
+        D.orders.push({ no: 'PO' + todayStr(0).replace(/-/g, '') + (10 + si) + '2', store: name,
+          supplier: '华南生鲜', items: 4, amount: '860.00', status: '已完成', time: '昨天 18:20', erp: true })
+      }
+      if (!D.expenses.some(function (e) { return e.store === name })) {
+        D.expenses.push({ no: 'FY' + todayStr(0).replace(/-/g, '') + (20 + si), store: name,
+          reason: '门店日常维修', cat: '设备采购、维修', amount: '320.00', status: '待审批', who: '店长', time: todayStr(1).slice(5) })
+      }
+      if (!D.staff.some(function (x) { return x.store === name })) {
+        D.staff.push({ code: 'E9' + si + '1', name: '店长·' + name, store: name, role: '店长', join: '2025-03-01', status: '在职' })
+        D.staff.push({ code: 'E9' + si + '2', name: '员工·' + name, store: name, role: '服务员', join: '2025-08-15', status: '试用期' })
+      }
+      if (!D.stocktakes.some(function (x) { return x.store === name })) {
+        D.stocktakes.push({ no: 'ST' + todayStr(0).replace(/-/g, '') + (30 + si), store: name, wh: '原料仓',
+          type: '月度全盘', diff: '0.00', status: '待审核' })
+      }
+      if (!D.schedules.some(function (x) { return x.store === name })) {
+        D.schedules.push({ store: name, people: 6, hours: 288, eff: '420', status: '待提交' })
+      }
+      if (!D.attendanceRows.some(function (x) { return x.store === name })) {
+        D.attendanceRows.push({ store: name, should: 6, actual: 6, late: 0, leave: 0, abnormal: '' })
+      }
+    })
+    D.org.stores = D.stores.length
+    persist()
+    render()
+    toast('已为 ' + D.stores.length + ' 家门店生成模拟数据')
+  }
+
+  function pageWorkbench() {
+    if (!D.stores.length) {
+      return '<div class="card"><div class="card-b" style="padding:40px 32px;text-align:center">' +
+        '<div style="font-size:16px;font-weight:600;margin-bottom:8px">还没有门店</div>' +
+        '<div style="color:#8b93a1;font-size:13px;margin-bottom:18px">先新建一家门店，才能以门店身份订货、报营收。</div>' +
+        '<button class="btn primary" data-act="go" data-page="stores">去新建门店</button></div></div>'
+    }
+    const st = D.stores.filter(function (x) { return x.name === state.wbStore })[0] || D.stores[0]
+    const today = todayStr(0)
+    const revs = D.revenueDays.filter(function (r) { return r.store === st.name })
+    const todayRev = revs.filter(function (r) { return r.date === today })[0]
+    const orders = D.orders.filter(function (o) { return o.store === st.name })
+    const pending = orders.filter(function (o) { return o.status === '待收货' })
+    const exps = D.expenses.filter(function (e) { return e.store === st.name && e.status === '待审批' })
+    const monthRev = revs.reduce(function (a, r) { return a + (parseInt(String(r.revenue).replace(/,/g, ''), 10) || 0) }, 0)
+
+    const selector = '<select class="select" id="wbStore" data-act="wb-store">' +
+      D.stores.map(function (x) { return '<option' + (x.name === st.name ? ' selected' : '') + '>' + esc(x.name) + '</option>' }).join('') +
+      '</select>'
+
+    const orderRows = orders.slice(0, 6).map(function (o, i) {
+      return [esc(o.no), esc(o.supplier), esc(o.items), '<span class="strong">' + esc(o.amount) + '</span>', tag(o.status),
+        o.status === '待收货' ? '<button class="btn sm primary" data-act="wb-receive" data-idx="' + D.orders.indexOf(o) + '">确认收货</button>' : '—']
+    })
+
+    const revRows = revs.slice(0, 6).map(function (r) {
+      return [r.date, '<span class="strong">' + r.revenue + '</span>', r.guests, r.net, tag(r.status)]
+    })
+
+    return kpiRow([
+      { label: '今日营业额', value: todayRev ? todayRev.revenue : '—', unit: todayRev ? '元' : '', delta: st.name, tone: 'flat' },
+      { label: '近 7 天营业额', value: fmt(monthRev), unit: '元' },
+      { label: '待收货订单', value: pending.length, unit: '单', delta: pending.length ? '需处理' : '已清空', tone: pending.length ? 'warn' : 'up' },
+      { label: '待审批费用', value: exps.length, unit: '笔' }
+    ]) +
+    card('门店快捷操作', st.name + ' · 以门店身份模拟操作',
+      selector,
+      '<div style="padding:16px 18px;display:flex;gap:10px;flex-wrap:wrap">' +
+      '<button class="btn primary" data-act="wb-order">订货</button>' +
+      '<button class="btn" data-act="wb-revenue">报营收</button>' +
+      '<button class="btn" data-act="wb-expense">报费用</button>' +
+      '<button class="btn" data-act="seed-store">生成模拟数据</button>' +
+      '</div>') +
+    '<div class="grid grid-2">' +
+      '<div class="card"><div class="card-h"><h3>本店订单</h3><span class="sub">待收货可直接确认</span>' +
+      '<div class="right"><button class="btn sm" data-act="go" data-page="purchase">全部订单</button></div></div>' +
+      '<div class="card-b">' + table(['单号', '供应商', '品项', '金额', '状态', '操作'], orderRows, [2, 3]) + '</div></div>' +
+      '<div class="card"><div class="card-h"><h3>本店营收</h3><span class="sub">最近填报</span>' +
+      '<div class="right"><button class="btn sm" data-act="go" data-page="revenue">全部日报</button></div></div>' +
+      '<div class="card-b">' + table(['日期', '营业额', '来客数', '实收', '状态'], revRows, [1, 2, 3]) + '</div></div>' +
+    '</div>'
+  }
+
   function pageStores() {
     let list = D.stores.slice()
     if (state.storeRegion !== '全部') list = list.filter(s => s.region === state.storeRegion)
@@ -1117,11 +1256,17 @@
       '<span class="name">' + s.name + '</span><br><span style="color:#8b93a1;font-size:11px">' + s.code + '</span>',
       s.region,
       '<span class="tag ' + (s.type === '直营' ? 'blue' : '') + '">' + s.type + '</span>',
-      s.manager, s.seats, '<span class="strong">' + s.revenue + '</span>', s.rate,
+      s.manager, s.seats, '<span class="strong">' + (revOf(s) ? fmt(revOf(s)) : '—') + '</span>', s.rate || '—',
       '<span class="dot ' + (s.status === '营业中' ? 'ok' : 'warn') + '"></span>' + s.status,
       s.todo ? '<span class="tag warn">' + s.todo + '</span>' : '—'
     ])
-    const totalRev = list.reduce((s, x) => s + parseInt(String(x.revenue).replace(/,/g, ''), 10), 0)
+    function revOf(x) {
+      const n = parseInt(String(x.revenue || '').replace(/,/g, ''), 10) || 0
+      if (n) return n
+      return D.revenueDays.filter(function (r) { return r.store === x.name })
+        .reduce(function (a, r) { return a + (parseInt(String(r.revenue).replace(/,/g, ''), 10) || 0) }, 0)
+    }
+    const totalRev = list.reduce((s, x) => s + revOf(x), 0)
     const filters =
       '<select class="select" id="storeRegion" data-act="filter-region">' +
       ['全部', '广州', '佛山'].map(r => '<option ' + (state.storeRegion === r ? 'selected' : '') + '>' + r + '</option>').join('') + '</select>' +
@@ -1131,7 +1276,8 @@
       '<span style="color:#8b93a1;font-size:12px;margin-left:auto">共 ' + list.length + ' 条</span>'
     return crudCard('stores', '门店列表', list.length + ' 家 · 本月合计 ' + fmt(totalRev) + ' 元',
       filters, ['门店', '区域', '类型', '店长', '座位', '本月营业额', '成本率', '状态', '待办'],
-      list, [4, 5, 6, 8])
+      list, [4, 5, 6, 8],
+      '<button class="btn" data-act="seed-store">为本店生成模拟数据</button>')
   }
 
   function pageRevenue() {
@@ -1550,6 +1696,7 @@
       '<div class="card" style="margin-top:16px"><div class="card-h"><h3>演示数据</h3>' +
       '<span class="sub">你在本页的增删改会保存在这台电脑的浏览器里</span>' +
       '<div class="right">' +
+      '<button class="btn" data-act="seed-store">为本店生成模拟数据</button>' +
       '<button class="btn" data-act="load-seed">载入演示数据</button>' +
       '<button class="btn" data-act="reset-demo">清空所有数据</button></div></div>' +
       '<div class="card-b" style="color:#4a5160;line-height:1.9">' +
@@ -1909,7 +2056,7 @@
   /* ---------------- 路由 ---------------- */
   const PAGES = {
     dashboard: pageDashboard,
-    stores: pageStores, storemap: pageStoreMap, revenue: pageRevenue, inspections: pageInspections,
+    workbench: pageWorkbench, stores: pageStores, storemap: pageStoreMap, revenue: pageRevenue, inspections: pageInspections,
     cleaning: pageCleaning, schedules: pageSchedules, attendance: pageAttendance,
     products: pageProducts, boms: pageBoms, plans: pagePlans, dispatch: pageDispatch,
     purchase: pagePurchase, suppliers: pageSuppliers, recons: pageRecons,
@@ -2187,6 +2334,15 @@
     if (act === 'reset-demo') { resetDemo(); return }
     if (act === 'load-seed') { loadSeed(); return }
     if (act === 'save-brand') { saveBrand(); return }
+    if (act === 'seed-store') { seedStoreData(); return }
+    if (act === 'wb-store') { state.wbStore = el.value; render(); return }
+    if (act === 'wb-order') { wbOrderForm(); return }
+    if (act === 'wb-revenue') { wbRevenueForm(); return }
+    if (act === 'wb-expense') { wbExpenseForm(); return }
+    if (act === 'wb-receive') { wbReceive(Number(el.dataset.idx)); return }
+    if (act === 'save-wb-order') { saveWbOrder(); return }
+    if (act === 'save-wb-revenue') { saveWbRevenue(); return }
+    if (act === 'save-wb-expense') { saveWbExpense(); return }
     if (act === 'pick-geo') { openGeoPicker(); return }
     if (act === 'confirm-geo') { confirmGeo(); return }
     if (act === 'geo-back') { backToForm(); return }
@@ -2330,6 +2486,102 @@
     const p = location.hash.replace('#', '')
     if (PAGES[p] && p !== state.page) { state.page = p; render() }
   })
+
+  function wbCurrentStore() {
+    return D.stores.filter(function (x) { return x.name === state.wbStore })[0] || D.stores[0]
+  }
+
+  function wbOrderForm() {
+    const st = wbCurrentStore()
+    if (!st) { toast('请先新建门店'); return }
+    const sups = D.suppliers.length ? D.suppliers.map(function (x) { return x.name }) : ['中央厨房']
+    openModal('门店订货 · ' + st.name,
+      '<div class="form-grid">' +
+      '<label class="field"><span>品项</span><input class="input" id="wo_item" placeholder="例如：腊味瓦煲饭原料"></label>' +
+      '<label class="field"><span>供应商</span><select class="input" id="wo_sup">' +
+      sups.map(function (x) { return '<option>' + esc(x) + '</option>' }).join('') + '</select></label>' +
+      '<label class="field"><span>数量</span><input class="input" id="wo_qty" type="number" value="2"></label>' +
+      '<label class="field"><span>金额</span><input class="input" id="wo_amt" placeholder="例如：1,280.00"></label>' +
+      '</div>',
+      '<button class="btn" data-act="close-modal">取消</button>' +
+      '<button class="btn primary" data-act="save-wb-order">提交订货</button>')
+  }
+
+  function saveWbOrder() {
+    const st = wbCurrentStore()
+    const item = $('#wo_item').value.trim()
+    if (!item) { toast('请填写品项'); return }
+    const amt = $('#wo_amt').value.trim() || '0.00'
+    D.orders.unshift({
+      no: 'PO' + todayStr(0).replace(/-/g, '') + String(Date.now()).slice(-4),
+      store: st.name, supplier: $('#wo_sup').value, items: Number($('#wo_qty').value) || 1,
+      amount: amt, status: '待收货', time: '刚刚', erp: false
+    })
+    persist(); closeModal(); render()
+    toast('已提交订货，等待收货')
+  }
+
+  function wbReceive(idx) {
+    if (!D.orders[idx]) return
+    D.orders[idx].status = '已完成'
+    persist(); render()
+    toast('已确认收货：' + D.orders[idx].no)
+  }
+
+  function wbRevenueForm() {
+    const st = wbCurrentStore()
+    if (!st) { toast('请先新建门店'); return }
+    openModal('门店报营收 · ' + st.name,
+      '<div class="form-grid">' +
+      '<label class="field"><span>营业日期</span><input class="input" id="wr_date" type="date" value="' + todayStr(0) + '"></label>' +
+      '<label class="field"><span>营业额</span><input class="input" id="wr_rev" placeholder="例如：9860"></label>' +
+      '<label class="field"><span>来客数</span><input class="input" id="wr_guests" type="number" placeholder="126"></label>' +
+      '<label class="field"><span>实收</span><input class="input" id="wr_net" placeholder="例如：8652"></label>' +
+      '</div>',
+      '<button class="btn" data-act="close-modal">取消</button>' +
+      '<button class="btn primary" data-act="save-wb-revenue">提交日报</button>')
+  }
+
+  function saveWbRevenue() {
+    const st = wbCurrentStore()
+    const rev = $('#wr_rev').value.trim()
+    if (!rev) { toast('请填写营业额'); return }
+    D.revenueDays.unshift({
+      date: $('#wr_date').value || todayStr(0), store: st.name,
+      revenue: fmt(parseInt(rev.replace(/,/g, ''), 10) || 0),
+      guests: Number($('#wr_guests').value) || 0,
+      net: $('#wr_net').value.trim() || rev,
+      diff: '0.00', status: '已提交'
+    })
+    persist(); closeModal(); render()
+    toast('已提交营收日报，总部可复核')
+  }
+
+  function wbExpenseForm() {
+    const st = wbCurrentStore()
+    if (!st) { toast('请先新建门店'); return }
+    openModal('门店报费用 · ' + st.name,
+      '<div class="form-grid">' +
+      '<label class="field"><span>事由</span><input class="input" id="we_reason" placeholder="例如：厨房排烟维修"></label>' +
+      '<label class="field"><span>类别</span><input class="input" id="we_cat" value="设备采购、维修"></label>' +
+      '<label class="field"><span>金额</span><input class="input" id="we_amt" placeholder="例如：806.00"></label>' +
+      '</div>',
+      '<button class="btn" data-act="close-modal">取消</button>' +
+      '<button class="btn primary" data-act="save-wb-expense">提交申请</button>')
+  }
+
+  function saveWbExpense() {
+    const st = wbCurrentStore()
+    const reason = $('#we_reason').value.trim()
+    if (!reason) { toast('请填写事由'); return }
+    D.expenses.unshift({
+      no: 'FY' + todayStr(0).replace(/-/g, '') + String(Date.now()).slice(-4),
+      store: st.name, reason: reason, cat: $('#we_cat').value.trim() || '其他',
+      amount: $('#we_amt').value.trim() || '0.00', status: '待审批', who: '店长', time: todayStr(0).slice(5)
+    })
+    persist(); closeModal(); render()
+    toast('已提交费用申请，等待总部审批')
+  }
 
   function startOnboarding() {
     openModal('第一步 · 建立品牌',
