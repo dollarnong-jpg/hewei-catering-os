@@ -241,10 +241,11 @@
   let FORM_CTX = null
 
   let syncTimer = null
+  let backendDown = false
 
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
-    if (window.API && !API.isDemo()) {
+    if (window.API && !API.isDemo() && !backendDown) {
       clearTimeout(syncTimer)
       syncTimer = setTimeout(function () {
         API.putState(JSON.stringify(D)).catch(function () {})
@@ -2924,8 +2925,14 @@
           await loadRemoteState()
           setConn('ok', '已连接后端')
         } catch (err) {
-          toast('登录失败：' + ((err && err.message) || '后端不可用'))
-          return
+          backendDown = true
+          setConn('bad', '后端未连接 · 演示模式')
+          if (pwd !== '123456') {
+            toast('后端暂时不可用；演示密码为 123456')
+            return
+          }
+          applyRole(ACCOUNTS.filter(function (a) { return a.phone === phone })[0])
+          toast('后端不可用，已进入演示模式（数据仅本机）')
         }
       } else {
         if (pwd !== '123456') { toast('密码错误，演示密码为 123456'); return }
