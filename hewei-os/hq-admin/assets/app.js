@@ -1991,7 +1991,7 @@
       logRow('新增「供应商可主动发起对账」', '张伟', '11-20 14:05') +
       '</div></div></div>' +
       '<div class="card" style="margin-top:16px"><div class="card-h"><h3>后端连接</h3>' +
-      '<span class="sub">' + (window.API && !API.isDemo() ? '已连接 ' + esc(API.BASE) : '演示模式 · 数据仅在本浏览器') + '</span>' +
+      '<span class="sub">' + (window.API && API.SUPABASE ? 'Supabase 云数据库' : (window.API && !API.isDemo() ? '已连接 ' + esc(API.BASE) : '演示模式 · 数据仅在本浏览器')) + '</span>' +
       '<div class="right">' +
       '<button class="btn" data-act="connect-api">连接后端</button>' +
       (window.API && !API.isDemo() ? '<button class="btn" data-act="disconnect-api">断开</button>' : '') +
@@ -2976,7 +2976,7 @@
           AUTH.name = u.name || ''
           AUTH.perms = u.permissions || ['*']
           await loadRemoteState()
-          setConn('ok', '已连接后端')
+          setConn('ok', API.SUPABASE ? '云数据库' : '已连接后端')
         } catch (err) {
           backendDown = true
           setConn('bad', '后端未连接 · 演示模式')
@@ -3018,7 +3018,14 @@
 
   setInterval(function () {
     if (isDirty() && window.API && !API.isDemo() && !backendDown) pushState()
-  }, 60000)
+  }, 30000)
+
+  window.addEventListener('online', function () {
+    if (window.API && !API.isDemo() && isDirty()) pushState()
+  })
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && window.API && !API.isDemo() && isDirty()) pushState()
+  })
 
   const menuBtn = $('#menuBtn')
   if (menuBtn) menuBtn.addEventListener('click', function () { document.body.classList.toggle('nav-open') })

@@ -104,9 +104,30 @@
     var t = $('#toast'); t.textContent = msg; t.classList.add('show')
     clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show') }, 1800)
   }
-  var API_BASE = (window.API_DEFAULT || '').replace(/\/+$/, '')
+  var SB_URL = String(window.SUPABASE_URL || '').replace(/\/+$/, '')
+  var SB_KEY = String(window.SUPABASE_KEY || '')
+  var SB = !!(SB_URL && SB_KEY)
+  var API_BASE = SB ? '' : (window.API_DEFAULT || '').replace(/\/+$/, '')
   var _q = location.search.match(/[?&]api=([^&]+)/)
-  if (_q) API_BASE = decodeURIComponent(_q[1]).replace(/\/+$/, '')
+  if (_q) { API_BASE = decodeURIComponent(_q[1]).replace(/\/+$/, ''); SB = false }
+
+  function sbH(extra) {
+    return Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, extra || {})
+  }
+  function fetchState() {
+    if (SB) {
+      return fetch(SB_URL + '/rest/v1/app_state?id=eq.1&select=payload', { headers: sbH() })
+        .then(function (r) { return r.json() })
+        .then(function (rows) {
+          var row = rows && rows[0]
+          var p = row && row.payload
+          return { payload: p ? (typeof p === 'string' ? p : JSON.stringify(p)) : '' }
+        })
+    }
+    return fetch(API_BASE + '/demo-state', { headers: { Authorization: 'Bearer ' + cloudToken } })
+      .then(function (r) { return r.json() })
+      .then(function (j) { return { payload: j && j.data && j.data.payload } })
+  }
   var cloudToken = ''
   var dirty = (function () { try { return localStorage.getItem('duoduo-dirty') === '1' } catch (e) { return false } })()
   var pushTimer = null
@@ -115,6 +136,7 @@
   function markClean() { try { localStorage.setItem('duoduo-dirty', '0') } catch (e) {} dirty = false }
 
   function cloudLogin() {
+    if (SB) return Promise.resolve(true)
     if (!API_BASE) return Promise.resolve(false)
     return fetch(API_BASE + '/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -126,6 +148,14 @@
   }
 
   function cloudPush() {
+    if (SB) {
+      if (!D) return Promise.resolve()
+      return fetch(SB_URL + '/rest/v1/app_state', {
+        method: 'POST',
+        headers: sbH({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ id: 1, payload: D, updated_at: new Date().toISOString() }])
+      }).then(function (r) { if (r.ok) markClean() }).catch(function () {})
+    }
     if (!API_BASE || !cloudToken || !D) return Promise.resolve()
     return fetch(API_BASE + '/demo-state', {
       method: 'PUT',
@@ -157,13 +187,12 @@
   }
 
   function syncWithCloud() {
-    if (!API_BASE) return Promise.resolve(false)
+    if (!SB && !API_BASE) return Promise.resolve(false)
     return cloudLogin().then(function (ok) {
       if (!ok) return false
-      return fetch(API_BASE + '/demo-state', { headers: { Authorization: 'Bearer ' + cloudToken } })
-        .then(function (r) { return r.json() })
-        .then(function (j) {
-          var payload = j && j.data && j.data.payload
+      return fetchState()
+        .then(function (res) {
+          var payload = res && res.payload
           var server = null
           try { server = payload ? JSON.parse(payload) : null } catch (e) { server = null }
           if (!server && !D) return false
@@ -429,6 +458,9 @@
 
   render()
   syncWithCloud().then(function (pulled) { if (pulled) location.reload() })
+  setInterval(function () { if (dirty) cloudPush() }, 30000)
+  window.addEventListener('online', function () { if (dirty) cloudPush() })
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && dirty) cloudPush() })
 })()
 </script>
 </body>
