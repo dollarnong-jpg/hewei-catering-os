@@ -295,7 +295,13 @@
   function pushState() {
     return API.putState(JSON.stringify(D)).then(function () {
       markClean()
-    }).catch(function () {})
+      try { localStorage.setItem('duoduo-sync-at', new Date().toLocaleTimeString('zh-CN')) } catch (e) {}
+      setConn('ok', API.SUPABASE ? '云数据库 · 已同步' : '已连接后端 · 已同步')
+      return true
+    }).catch(function () {
+      setConn('bad', '未同步 · 稍后自动重试')
+      return false
+    })
   }
 
   async function loadRemoteState() {
@@ -1993,6 +1999,7 @@
       '<div class="card" style="margin-top:16px"><div class="card-h"><h3>后端连接</h3>' +
       '<span class="sub">' + (window.API && API.SUPABASE ? 'Supabase 云数据库' : (window.API && !API.isDemo() ? '已连接 ' + esc(API.BASE) : '演示模式 · 数据仅在本浏览器')) + '</span>' +
       '<div class="right">' +
+      '<button class="btn" data-act="sync-now">立即同步</button>' +
       '<button class="btn" data-act="connect-api">连接后端</button>' +
       (window.API && !API.isDemo() ? '<button class="btn" data-act="disconnect-api">断开</button>' : '') +
       '</div></div>' +
@@ -2635,6 +2642,11 @@
     if (act === 'export') { exportModule(el.dataset.mod); return }
     if (act === 'reset-demo') { resetDemo(); return }
     if (act === 'load-seed') { loadSeed(); return }
+    if (act === 'sync-now') {
+      toast('正在同步到云端…')
+      pushState().then(function (ok) { toast(ok ? '已同步到云端' : '同步失败，网络恢复后会自动重试') })
+      return
+    }
     if (act === 'connect-api') {
       const cur = window.API && !API.isDemo() ? API.BASE : ''
       const u = window.prompt('填写后端地址，例如 https://xxx-8080.app.github.dev', cur)
