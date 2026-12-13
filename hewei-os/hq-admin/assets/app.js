@@ -263,6 +263,11 @@
         })
         D = Object.assign(window.BLANK(), saved)
         try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+        return
+      }
+      // 服务器还没有数据：把本机已有的数据推上去，避免被空数据冲掉
+      if (D.org && D.org.name) {
+        await API.putState(JSON.stringify(D))
       }
     } catch (e) {}
   }
