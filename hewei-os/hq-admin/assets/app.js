@@ -244,6 +244,41 @@
   let backendDown = false
   const DIRTY_KEY = 'duoduo-dirty'
 
+  // 按业务主键合并多台设备的数据，避免互相覆盖
+  const MERGE_KEYS = {
+    stores: ['code'], dishes: ['code'], boms: ['code'], suppliers: ['code'], staff: ['code'],
+    plans: ['no'], stocktakes: ['no'], transfers: ['no'], expenses: ['no'], orders: ['no'],
+    revenueDays: ['store', 'date'], members: ['name', 'phone'], campaigns: ['name'],
+    quizzes: ['name'], docs: ['title'], contracts: ['name', 'store'], roles: ['name'],
+    approvals: ['name'], schedules: ['store'], attendanceRows: ['store'],
+    inspections: ['store', 'date'], cleaning: ['store'], vouchers: ['store', 'period'],
+    payroll: ['store'], dispatchBoard: ['store', 'material'], recons: ['supplier', 'period'],
+    inventory: ['material'], margin: ['dish'], daily: ['date'], logs: ['ts', 'who']
+  }
+
+  function mergeStates(server, local) {
+    const out = Object.assign({}, server || {})
+    if (local && local.org && local.org.name) out.org = local.org
+    Object.keys(MERGE_KEYS).forEach(function (name) {
+      const keys = MERGE_KEYS[name]
+      const map = {}
+      ;((server && server[name]) || []).forEach(function (x) {
+        map[JSON.stringify(keys.map(function (k) { return x[k] }))] = x
+      })
+      ;((local && local[name]) || []).forEach(function (x) {
+        map[JSON.stringify(keys.map(function (k) { return x[k] }))] = x
+      })
+      out[name] = Object.keys(map).map(function (k) { return map[k] })
+    })
+    ;['params', 'reports'].forEach(function (k) {
+      if (!out[k] || !out[k].length) {
+        const v = local && local[k]
+        if (v && v.length) out[k] = v
+      }
+    })
+    return out
+  }
+
   function markDirty() { try { localStorage.setItem(DIRTY_KEY, '1') } catch (e) {} }
   function markClean() { try { localStorage.setItem(DIRTY_KEY, '0') } catch (e) {} }
   function isDirty() { try { return localStorage.getItem(DIRTY_KEY) === '1' } catch (e) { return false } }
@@ -266,24 +301,22 @@
   async function loadRemoteState() {
     try {
       const s = await API.getState()
-      const payload = s && s.payload
-      // 本机有未上传的改动 → 以本机为准，推上去
-      if (isDirty() && D.org && D.org.name) {
+      const payload = (s && s.payload) || ''
+      let server = null
+      try { server = payload ? JSON.parse(payload) : null } catch (e) { server = null }
+      const hasLocal = !!(D && D.org && D.org.name)
+      if (!server && !hasLocal) return
+
+      const merged = mergeStates(server || {}, D || {})
+      D = Object.assign(window.BLANK(), merged)
+      try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+
+      // 与服务器不同就回写（本地新数据、或另一台设备的数据）
+      if (!server || JSON.stringify(merged) !== JSON.stringify(server)) {
         await pushState()
-        return
-      }
-      if (payload) {
-        const saved = JSON.parse(payload)
-        ;['params', 'roles', 'reports', 'approvals'].forEach(function (k) {
-          if (!saved[k] || !saved[k].length) delete saved[k]
-        })
-        D = Object.assign(window.BLANK(), saved)
-        try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+      } else {
         markClean()
-        return
       }
-      // 服务器为空、本机有数据 → 推上去
-      if (D.org && D.org.name) await pushState()
     } catch (e) {}
   }
 
@@ -2982,6 +3015,10 @@
   window.addEventListener('beforeunload', function (e) {
     if (FORM_CTX && formDirty()) { e.preventDefault(); e.returnValue = '' }
   })
+
+  setInterval(function () {
+    if (isDirty() && window.API && !API.isDemo() && !backendDown) pushState()
+  }, 60000)
 
   const menuBtn = $('#menuBtn')
   if (menuBtn) menuBtn.addEventListener('click', function () { document.body.classList.toggle('nav-open') })

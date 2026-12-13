@@ -136,24 +136,47 @@
     }).catch(function () {})
   }
 
+  function mergeStates(server, local) {
+    var out = Object.assign({}, server || {})
+    if (local && local.org && local.org.name) out.org = local.org
+    var keys = {
+      stores: ['code'], orders: ['no'], expenses: ['no'],
+      revenueDays: ['store', 'date'], staff: ['code'], schedules: ['store']
+    }
+    Object.keys(keys).forEach(function (n) {
+      var m = {}
+      ;((server && server[n]) || []).forEach(function (x) {
+        m[JSON.stringify(keys[n].map(function (k) { return x[k] }))] = x
+      })
+      ;((local && local[n]) || []).forEach(function (x) {
+        m[JSON.stringify(keys[n].map(function (k) { return x[k] }))] = x
+      })
+      out[n] = Object.keys(m).map(function (k) { return m[k] })
+    })
+    return out
+  }
+
   function syncWithCloud() {
     if (!API_BASE) return Promise.resolve(false)
     return cloudLogin().then(function (ok) {
       if (!ok) return false
-      if (dirty && D) return cloudPush().then(function () { return false })
       return fetch(API_BASE + '/demo-state', { headers: { Authorization: 'Bearer ' + cloudToken } })
         .then(function (r) { return r.json() })
         .then(function (j) {
           var payload = j && j.data && j.data.payload
-          if (!payload) return cloudPush().then(function () { return false })
-          var saved = null
-          try { saved = JSON.parse(payload) } catch (e) { return false }
-          if (!saved.stores || !saved.stores.length) return cloudPush().then(function () { return false })
-          if (D && JSON.stringify(D) === payload) return false
-          try { localStorage.setItem(KEY, payload) } catch (e) {}
-          D = saved
+          var server = null
+          try { server = payload ? JSON.parse(payload) : null } catch (e) { server = null }
+          if (!server && !D) return false
+          var merged = mergeStates(server || {}, D || {})
+          var mergedStr = JSON.stringify(merged)
+          var localStr = D ? JSON.stringify(D) : ''
+          D = merged
+          try { localStorage.setItem(KEY, mergedStr) } catch (e) {}
           markClean()
-          return true
+          if (mergedStr !== payload) {
+            return cloudPush().then(function () { return localStr !== mergedStr })
+          }
+          return localStr !== mergedStr
         }).catch(function () { return false })
     }).catch(function () { return false })
   }
