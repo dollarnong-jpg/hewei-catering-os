@@ -242,33 +242,48 @@
 
   let syncTimer = null
   let backendDown = false
+  const DIRTY_KEY = 'duoduo-dirty'
+
+  function markDirty() { try { localStorage.setItem(DIRTY_KEY, '1') } catch (e) {} }
+  function markClean() { try { localStorage.setItem(DIRTY_KEY, '0') } catch (e) {} }
+  function isDirty() { try { return localStorage.getItem(DIRTY_KEY) === '1' } catch (e) { return false } }
 
   function persist() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+    markDirty()
     if (window.API && !API.isDemo() && !backendDown) {
       clearTimeout(syncTimer)
-      syncTimer = setTimeout(function () {
-        API.putState(JSON.stringify(D)).catch(function () {})
-      }, 500)
+      syncTimer = setTimeout(pushState, 500)
     }
+  }
+
+  function pushState() {
+    return API.putState(JSON.stringify(D)).then(function () {
+      markClean()
+    }).catch(function () {})
   }
 
   async function loadRemoteState() {
     try {
       const s = await API.getState()
-      if (s && s.payload) {
-        const saved = JSON.parse(s.payload)
+      const payload = s && s.payload
+      // 本机有未上传的改动 → 以本机为准，推上去
+      if (isDirty() && D.org && D.org.name) {
+        await pushState()
+        return
+      }
+      if (payload) {
+        const saved = JSON.parse(payload)
         ;['params', 'roles', 'reports', 'approvals'].forEach(function (k) {
           if (!saved[k] || !saved[k].length) delete saved[k]
         })
         D = Object.assign(window.BLANK(), saved)
         try { localStorage.setItem(LS_KEY, JSON.stringify(D)) } catch (e) {}
+        markClean()
         return
       }
-      // 服务器还没有数据：把本机已有的数据推上去，避免被空数据冲掉
-      if (D.org && D.org.name) {
-        await API.putState(JSON.stringify(D))
-      }
+      // 服务器为空、本机有数据 → 推上去
+      if (D.org && D.org.name) await pushState()
     } catch (e) {}
   }
 
