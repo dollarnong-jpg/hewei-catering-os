@@ -1,0 +1,27 @@
+services:
+  api:
+    build: ../hewei-os/backend
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      SEED: demo
+      DB_PATH: /data/app.db
+      APP_SECRET: ${APP_SECRET:-please-change-me}
+      CORS_ORIGIN: "*"
+      ALLOW_RESET: "0"
+    volumes:
+      - ./data:/data
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./site:/srv:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/data
+    depends_on:
+      - api

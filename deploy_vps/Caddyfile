@@ -1,0 +1,15 @@
+# 用 IP 访问（无需域名）：
+:80 {
+	root * /srv
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+	handle {
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}
+
+# 有域名时：把上面的 :80 换成你的域名（例如 catering.example.com），
+# Caddy 会自动申请 HTTPS 证书，同时保留 443 端口映射。
