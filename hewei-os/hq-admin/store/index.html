@@ -105,6 +105,8 @@
     clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('show') }, 1800)
   }
   var API_BASE = (window.API_DEFAULT || '').replace(/\/+$/, '')
+  var _q = location.search.match(/[?&]api=([^&]+)/)
+  if (_q) API_BASE = decodeURIComponent(_q[1]).replace(/\/+$/, '')
   var cloudToken = ''
   var dirty = (function () { try { return localStorage.getItem('duoduo-dirty') === '1' } catch (e) { return false } })()
   var pushTimer = null
