@@ -1,0 +1,30 @@
+/* Shared by HQ and field workspaces. See docs/design/figma-tokens.json. */
+:root{
+  --bg:#F4F5F0;--card:#fff;--soft:#F8F9F5;--ink:#17211B;--ink2:#37423B;
+  --muted:#727A74;--secondary:#59665D;--line:#E3E7DF;--line2:#EDF0E9;
+  --brand:#17352A;--hover:#204634;--brand-soft:#EAF2EC;--lime:#D7F58A;
+  --warning:#EF8B50;--danger:#D85E5E;--info:#5C75E8;--ok:#246346;
+  --shadow:0 1px 2px #11211806,0 6px 22px #11211804;
+  --radius:16px;--control:10px;--gutter:32px;--sidebar:244px;--topbar:76px;
+  --font:"SF Pro Display","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:12.5px/1.6 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,summary,[data-pick]{cursor:pointer}
+button{background:none;border:0;padding:0}
+svg{vertical-align:middle;flex-shrink:0}
+:focus-visible{outline:3px solid #36836280;outline-offset:2px}
+[hidden]{display:none!important}
+.tag{display:inline-flex;align-items:center;white-space:nowrap;font-size:10.5px;font-weight:600;border-radius:999px;padding:3px 9px;background:#eff1ed;color:#59645c}
+.tag.ok{background:#e8f5ea;color:#246346}
+.tag.warn{background:#fff2d8;color:#915604}
+.tag.danger{background:#fcecea;color:#a13434}
+.tag.blue{background:#ecf0ff;color:#3855ad}
+.tag.progress{background:#f0ecfb;color:#6a46a3}
+.dot,.conn:before,.portals small:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:2px;background:#65936a}
+.dot.warn{background:var(--warning)}.dot.danger,.conn.bad:before{background:var(--danger)}
+.toast{position:fixed;right:24px;bottom:24px;z-index:120;pointer-events:none;opacity:0;transform:translateY(8px);max-width:calc(100vw - 48px);background:var(--brand);box-shadow:0 4px 16px #142c1d21;color:white;border-radius:12px;padding:12px 20px;transition:.18s}
+.toast.show{transform:none;opacity:1}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

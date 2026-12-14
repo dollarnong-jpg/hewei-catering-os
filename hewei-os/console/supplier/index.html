@@ -5,57 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17352a">
 <title>供应商端 · 多多餐饮</title>
-<style>
-  :root { --ink:#17352a; --gold:#e8c37a; --red:#b4442b; --line:#e6e9ee; --muted:#8b93a1; --bg:#f4f6f5; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#15181e; background:var(--bg); padding-bottom:64px; }
-  header { background:linear-gradient(160deg,#1d4436,#17352a); color:#fff; padding:16px; }
-  .h-top { display:flex; align-items:center; gap:10px; }
-  .logo { width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800; }
-  .h-title { font-size:15px; font-weight:600; }
-  .h-sub { font-size:12px; color:#b9cdc4; }
-  .h-pick { margin-left:auto; font-size:12px; background:rgba(255,255,255,.12); border:0; color:#fff; padding:6px 10px; border-radius:999px; }
-  .wrap { padding:14px; }
-  .kpi3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
-  .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; }
-  .kpi .lb { font-size:11.5px; color:var(--muted); }
-  .kpi .vl { font-size:20px; font-weight:700; color:var(--ink); }
-  .kpi .vl small { font-size:11px; font-weight:400; color:var(--muted); }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:14px; overflow:hidden; }
-  .card h3 { margin:0; padding:13px 14px; font-size:14px; border-bottom:1px solid #f0f2f5; }
-  .card .bd { padding:12px 14px; }
-  .btn { display:block; width:100%; padding:12px; border:0; border-radius:10px; background:#eef3f0; color:var(--ink); font-size:14px; font-weight:600; }
-  .btn.primary { background:var(--ink); color:#fff; }
-  .btn.sm { padding:7px 12px; width:auto; font-size:12.5px; border-radius:8px; }
-  .field { margin-bottom:12px; }
-  .field label { display:block; font-size:12.5px; color:#5f6b78; margin-bottom:6px; }
-  .field input, .field select, .field textarea { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:9px; font-size:15px; background:#fbfcfd; }
-  .row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid #f2f4f6; }
-  .row:last-child { border-bottom:0; }
-  .row .grow { flex:1; min-width:0; }
-  .row .t { font-size:14px; font-weight:600; }
-  .row .s { font-size:11.5px; color:var(--muted); }
-  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef3f0; color:#3c5a4d; }
-  .tag.warn { background:#fdf4e3; color:#a4721a; }
-  .tag.ok { background:#e9f6ee; color:#1f8a4c; }
-  .empty { color:var(--muted); font-size:13px; text-align:center; padding:26px 10px; }
-  nav.tabs { position:fixed; left:0; right:0; bottom:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:10; }
-  nav.tabs button { flex:1; border:0; background:none; padding:9px 0 10px; font-size:11px; color:#9aa3ae; display:flex; flex-direction:column; align-items:center; gap:2px; }
-  nav.tabs button.on { color:var(--ink); font-weight:600; }
-  nav.tabs i { font-style:normal; font-size:17px; }
-  .toast { position:fixed; left:50%; bottom:84px; transform:translate(-50%,8px); background:#1d2b26; color:#fff; padding:9px 16px; border-radius:999px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; }
-  .toast.show { opacity:1; transform:translate(-50%,0); }
-</style>
-<link rel="stylesheet" href="../assets/mobile.css?v=4.1"></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=5.0">
+<link rel="stylesheet" href="../assets/mobile.css?v=5.0"></head>
 <body>
 <header>
   <div class="h-top">
-    <div class="logo" id="logo">多</div>
+    <img width="36" height="36" alt="" src="../assets/mark.svg">
     <div>
       <div class="h-title" id="brand">供应商端</div>
       <div class="h-sub" id="supName">—</div>
     </div>
-    <select class="h-pick" id="supPick"></select>
+    <select class="h-pick" id="supPick" aria-label="切换供应商"></select>
   </div>
 </header>
 
@@ -68,14 +28,14 @@
   <button data-tab="mine"><i>☺</i>我的</button>
 </nav>
 
-<div class="toast" id="toast"></div>
-<script src="../assets/config.js?v=4.1"></script>
-<script src="../assets/icons.js?v=4.1"></script>
-<script src="../assets/data.js?v=4.1"></script>
-<script src="../assets/api.js?v=4.1"></script>
-<script src="../assets/ledger.js?v=4.1"></script>
-<script src="../assets/sync.js?v=4.1"></script>
-<script src="../assets/h5.js?v=4.1"></script>
+<div class="toast" id="toast" role="status"></div>
+<script src="../assets/config.js?v=5.0"></script>
+<script src="../assets/icons.js?v=5.0"></script>
+<script src="../assets/data.js?v=5.0"></script>
+<script src="../assets/api.js?v=5.0"></script>
+<script src="../assets/ledger.js?v=5.0"></script>
+<script src="../assets/sync.js?v=5.0"></script>
+<script src="../assets/h5.js?v=5.0"></script>
 <script>
 (function () {
   var H = window.H5
@@ -126,7 +86,7 @@
       }
       return '<div class="row"><div class="grow"><div class="t">' + H.esc(o.no) + '</div>' +
         '<div class="s">' + H.esc(o.store) + ' · ' + H.esc(o.item?o.item+' × '+o.qty+o.unit:o.items+' 项') + ' · ' + H.esc(o.amount) + ' 元</div></div>' +
-        '<div style="text-align:right"><span class="tag ' + (o.status === '已完成' ? 'ok' : 'warn') + '">' + H.esc(o.statusText || o.status) + '</span>' +
+        '<div style="text-align:right"><span class="tag ' + (H5.orderColor(o)) + '">' + H.esc(o.statusText || o.status) + '</span>' +
         (act ? '<div style="margin-top:6px">' + act + '</div>' : '') + '</div></div>'
     }).join('')
   }
@@ -169,8 +129,9 @@
       b.classList.toggle('on', b.dataset.tab === tab)
     })
     document.getElementById('brand').textContent = (H.D && H.D.org && H.D.org.name) || '供应商端'
-    document.getElementById('supName').textContent = current().name
+    document.getElementById('supName').textContent = suppliers().length ? '供应商 · 订单与对账' : '请先在总部添加供应商'
     var pick = document.getElementById('supPick')
+    pick.hidden = !suppliers().length
     pick.innerHTML = suppliers().map(function (s) {
       return '<option' + (s.name === current().name ? ' selected' : '') + '>' + H.esc(s.name) + '</option>'
     }).join('')
