@@ -1088,10 +1088,41 @@
   function detailRevenue(idx) {
     const r = D.revenueDays[idx]
     if (!r) return
-    showRecord('营收日报 · ' + r.date, [
-      ['门店', r.store], ['营业额', r.revenue + ' 元'], ['来客数', r.guests + ' 人'],
-      ['实收', r.net + ' 元'], ['支付差异', r.diff], ['状态', r.status]
-    ])
+    const kv = (k, v) => '<div class="kv"><span class="k">' + k + '</span><span class="v">' + esc(v == null || v === '' ? '—' : v) + '</span></div>'
+    let html = '<div class="section-title">日报表汇总</div>' +
+      kv('营业日期 / 天气', r.date + ' · ' + (r.weather || '—')) +
+      kv('折前产品总收入', r.gross || '—') +
+      kv('产品实收营业额', r.net || r.revenue) +
+      kv('现金总收入', r.cashTotal || '—') +
+      '<div class="section-title">基本信息</div>' +
+      kv('账单数', r.bills != null ? r.bills : '—') +
+      kv('账单均价', r.avgBill || '—') +
+      kv('来客数', r.guests) +
+      kv('客单价', r.avgGuest || '—') +
+      kv('免单金额', r.free || '—') +
+      kv('折扣金额', r.discount || '—') +
+      kv('退单金额', r.refund || '—') +
+      kv('退单数', r.refundCount != null ? r.refundCount : '—')
+    if (r.pay) {
+      html += '<div class="section-title">支付结构</div>' +
+        kv('现金', fmt(r.pay.cash || 0)) + kv('微信', fmt(r.pay.wechat || 0)) +
+        kv('支付宝', fmt(r.pay.alipay || 0)) + kv('美团团购', fmt(r.pay.meituan || 0)) +
+        kv('抖音团购', fmt(r.pay.douyin || 0)) + kv('会员卡', fmt(r.pay.member || 0))
+    }
+    if (r.takeout) {
+      html += '<div class="section-title">外卖收入</div>' +
+        kv('美团外卖', (r.takeout.meituan.orders || 0) + ' 单 · ' + fmt(r.takeout.meituan.revenue || 0) + ' 元') +
+        kv('淘宝外卖', (r.takeout.taobao.orders || 0) + ' 单 · ' + fmt(r.takeout.taobao.revenue || 0) + ' 元') +
+        kv('京东外卖', (r.takeout.jd.orders || 0) + ' 单 · ' + fmt(r.takeout.jd.revenue || 0) + ' 元')
+    }
+    if (r.note) html += '<div class="section-title">备注</div><div style="color:#4a5160;font-size:13px;line-height:1.8">' + esc(r.note) + '</div>'
+    if (r.photos && r.photos.length) {
+      html += '<div class="section-title">图片</div>' +
+        r.photos.map(function (src) { return '<img src="' + src + '" style="width:100%;border-radius:8px;margin-bottom:8px">' }).join('')
+    }
+    html += '<div class="kv" style="margin-top:10px"><span class="k">状态</span><span class="v">' + esc(r.status) + '</span></div>'
+    openDrawer('营收日报 · ' + r.date, html,
+      '<button class="btn" data-act="close-drawer">关闭</button>')
   }
 
   function detailInspection(idx) {
@@ -2878,27 +2909,54 @@
   function wbRevenueForm() {
     const st = wbCurrentStore()
     if (!st) { toast('请先新建门店'); return }
+    const f = (label, id, ph, type) => '<label class="field"><span>' + label + '</span>' +
+      '<input class="input" id="' + id + '" type="' + (type || 'text') + '" placeholder="' + (ph || '') + '"></label>'
     openModal('门店报营收 · ' + st.name,
       '<div class="form-grid">' +
       '<label class="field"><span>营业日期</span><input class="input" id="wr_date" type="date" value="' + todayStr(0) + '"></label>' +
-      '<label class="field"><span>营业额</span><input class="input" id="wr_rev" placeholder="例如：9860"></label>' +
-      '<label class="field"><span>来客数</span><input class="input" id="wr_guests" type="number" placeholder="126"></label>' +
-      '<label class="field"><span>实收</span><input class="input" id="wr_net" placeholder="例如：8652"></label>' +
-      '</div>',
+      '<label class="field"><span>天气</span><select class="input" id="wr_weather"><option>晴</option><option>阴</option><option>雨</option><option>雪</option><option>其他</option></select></label>' +
+      f('折前产品总收入', 'wr_gross', '0.00') + f('产品实收营业额', 'wr_net', '0.00') +
+      f('现金总收入', 'wr_cashtotal', '0.00') + f('账单数', 'wr_bills', '0', 'number') +
+      f('来客数', 'wr_guests', '0', 'number') + f('免单金额', 'wr_free', '0.00') +
+      f('折扣金额', 'wr_discount', '0.00') + f('退单金额', 'wr_refund', '0.00') +
+      f('退单数', 'wr_refundcnt', '0', 'number') + f('现金', 'wr_pay_cash', '0.00') +
+      f('微信', 'wr_pay_wechat', '0.00') + f('支付宝', 'wr_pay_alipay', '0.00') +
+      f('美团团购', 'wr_pay_meituan', '0.00') + f('抖音团购', 'wr_pay_douyin', '0.00') +
+      f('会员卡', 'wr_pay_member', '0.00') +
+      f('美团外卖单量', 'wr_tm_orders', '0', 'number') + f('美团外卖收入', 'wr_tm_rev', '0.00') +
+      f('淘宝外卖单量', 'wr_tb_orders', '0', 'number') + f('淘宝外卖收入', 'wr_tb_rev', '0.00') +
+      f('京东外卖单量', 'wr_jd_orders', '0', 'number') + f('京东外卖收入', 'wr_jd_rev', '0.00') +
+      '</div>' +
+      '<label class="field" style="display:block;margin-top:12px"><span>备注（影响营业额因素、特殊事件、事故等）</span>' +
+      '<textarea class="input" id="wr_note" rows="3" style="width:100%;box-sizing:border-box"></textarea></label>',
       '<button class="btn" data-act="close-modal">取消</button>' +
       '<button class="btn primary" data-act="save-wb-revenue">提交日报</button>')
   }
 
   function saveWbRevenue() {
     const st = wbCurrentStore()
-    const rev = $('#wr_rev').value.trim()
-    if (!rev) { toast('请填写营业额'); return }
+    const g = function (id) { const el = $('#wr_' + id); return el ? el.value.trim() : '' }
+    const num = function (x) { return parseFloat(String(x || '').replace(/,/g, '')) || 0 }
+    const net = g('net')
+    if (!net) { toast('请填写产品实收营业额'); return }
+    const bills = num(g('bills')), guests = num(g('guests'))
+    const gross = num(g('gross')) || num(net)
     D.revenueDays.unshift({
-      date: $('#wr_date').value || todayStr(0), store: st.name,
-      revenue: fmt(parseInt(rev.replace(/,/g, ''), 10) || 0),
-      guests: Number($('#wr_guests').value) || 0,
-      net: $('#wr_net').value.trim() || rev,
-      diff: '0.00', status: '已提交'
+      date: g('date') || todayStr(0), weather: g('weather'), store: st.name,
+      revenue: fmt(num(net)), net: fmt(num(net)), guests: guests,
+      gross: fmt(gross), cashTotal: fmt(num(g('cashtotal'))), bills: bills,
+      avgBill: bills ? (gross / bills).toFixed(2) : '0.00',
+      avgGuest: guests ? (num(net) / guests).toFixed(2) : '0.00',
+      free: fmt(num(g('free'))), discount: fmt(num(g('discount'))),
+      refund: fmt(num(g('refund'))), refundCount: num(g('refundcnt')),
+      pay: { cash: num(g('pay_cash')), wechat: num(g('pay_wechat')), alipay: num(g('pay_alipay')),
+        meituan: num(g('pay_meituan')), douyin: num(g('pay_douyin')), member: num(g('pay_member')) },
+      takeout: {
+        meituan: { orders: num(g('tm_orders')), revenue: num(g('tm_rev')) },
+        taobao: { orders: num(g('tb_orders')), revenue: num(g('tb_rev')) },
+        jd: { orders: num(g('jd_orders')), revenue: num(g('jd_rev')) }
+      },
+      note: g('note'), photos: [], diff: '0.00', status: '已提交'
     })
     persist(); closeModal(); render()
     toast('已提交营收日报，总部可复核')
