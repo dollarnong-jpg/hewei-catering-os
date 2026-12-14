@@ -1,4 +1,4 @@
-# 霞姐瓦煲饭 · 餐饮连锁数字化平台
+# 多多餐饮 · 餐饮连锁数字化平台
 
 四端系统 + 全套文档。零依赖，开箱可跑。
 
@@ -8,7 +8,7 @@
 | 门店工作台 | `miniprogram/` | 微信小程序，19 页 |
 | 供应商协同 | `supplier-miniprogram/` | 微信小程序，13 页 |
 | 中央厨房生产端 | `factory-miniprogram/` | 微信小程序，12 页 |
-| 总部运营后台 | `hq-admin/` | 单页应用，35 页，双击 `index.html` |
+| 总部运营后台 | `console/` | 39 个总部页面与门店、供应商、加工厂工作台 |
 
 ## 三步跑起来
 
@@ -19,7 +19,7 @@ python3 app.py
 
 打开 <http://127.0.0.1:8080/health>，返回 `code: 0` 即成功。首次启动自动建库并灌演示数据。
 
-- 总部后台：双击 `hq-admin/index.html`
+- 总部后台：参阅[网页试用说明](console/README.md)，网页共享测试不依赖本机后端
 - 小程序：微信开发者工具导入对应目录，把 `utils/config.js` 的 `BASE_URL` 改成电脑局域网 IP
 - 手机真机联调：`sh backend/tools/start_lan.sh`
 

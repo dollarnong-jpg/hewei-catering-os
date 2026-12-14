@@ -36,3 +36,7 @@ outputs/*.inspect.ndjson
 test-artifact.mjs
 scripts/inspect_cells.mjs
 scripts/inspect_format.mjs
+
+# Retired browser builds kept on the original machine only
+/admin-web/
+/hewei-os/hq-admin/

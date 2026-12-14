@@ -38,7 +38,9 @@ window.Ledger = (() => {
     return true
   }
   function move(d,store,material,unit,qty,source){
-    d.movements.unshift({no:id('IN'),date:day(),store,material,unit,qty,source})
+    const no=/^(PO|SH)/.test(source)?'IN-'+source:id('IN')
+    if(d.movements.some(x=>x.no===no))return
+    d.movements.unshift({no,date:day(),store,material,unit,qty,source})
   }
   function stock(d){
     const list=d.inventory.map(x=>({...x,store:x.store||'未分店'}))

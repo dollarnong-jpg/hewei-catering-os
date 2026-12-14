@@ -7,9 +7,9 @@ window.Space=(()=>{
   const fields={
     stores:'code',dishes:'code',boms:'code',staff:'code',suppliers:'code',params:'key',
     members:'name phone',campaigns:'name',quizzes:'name',docs:'title',contracts:'name store',
-    roles:'name',approvals:'name',schedules:'store',attendanceRows:'store',revenueDays:'store date',
+    roles:'name',approvals:'name',schedules:'store date shift',attendanceRows:'store date',payroll:'store period',exams:'name bank time',logs:'no time who action target',revenueDays:'store date',
     inventory:'store material unit',dispatchBoard:'store material',vouchers:'store period',
-    recons:'supplier period',cleaning:'store',inspections:'store date'
+    recons:'supplier period',cleaning:'store date',inspections:'store date type'
   }
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
   const conflict=()=>{throw Error('记录冲突，请先备份再刷新')}
@@ -49,11 +49,6 @@ window.Space=(()=>{
     let saved=read()
     if(!saved){
       let data=complete(sample&&!blank?Ledger.demo():{})
-      // 旧缓存不直接覆盖云端，只在首次断网时用作只读参考。
-      if(!sample && API.SUPABASE){
-        const previous=JSON.parse(localStorage.getItem('duoduo-demo-v3')||'null')
-        if(previous?.org?.name)data=complete(previous)
-      }
       saved={data,base:null}
       localStorage.setItem(key,JSON.stringify(saved))
     }
@@ -63,6 +58,12 @@ window.Space=(()=>{
   function save(data){
     try{
       const saved=read()
+      const names={sales:'收银流水',orders:'采购订单',revenueDays:'营收日报',expenses:'费用报销',movements:'库存流水',shipments:'配送单',workOrders:'生产工单',stores:'门店',dishes:'菜品',suppliers:'供应商',boms:'成本卡',params:'业务参数',plans:'采购计划',recons:'对账单',staff:'员工',members:'会员'}
+      const action=Object.keys(names).filter(k=>!same(current[k],data[k])).map(k=>names[k]).join('、')
+      if(action){
+        const who=document.querySelector('#roleSwitch option:checked')?.textContent||document.title.split(' · ')[0]
+        data.logs.unshift({no:Ledger.id('L'),time:new Date().toLocaleString('zh-CN'),who,action:'更新',target:action,ip:'—'})
+      }
       saved.data=merge(current,data,saved.data)
       if(!sample && !saved.base)throw Error('请等待云端加载完成')
       localStorage.setItem(key,JSON.stringify(saved))
@@ -73,6 +74,8 @@ window.Space=(()=>{
       timer=setTimeout(sync,180)
     }catch(e){
       alert('本次未保存。'+(e.name==='QuotaExceededError'?'浏览器存储空间不足，请减少图片。':e.message))
+      for(const k of Object.keys(data))delete data[k]
+      Object.assign(data,structuredClone(current))
       throw e
     }
   }

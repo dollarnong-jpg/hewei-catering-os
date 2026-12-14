@@ -233,10 +233,6 @@
       '<button class="btn sm primary" data-act="go" data-page="' + page + '">' + btnText + '</button></div>'
   }
 
-  function btn(text, msg, primary) {
-    return '<button class="btn sm ' + (primary ? ' primary' : '') + '" data-act="toast" data-msg="' + msg + '">' + text + '</button>'
-  }
-
   /* ---------------- 演示数据的增删改 ---------------- */
   const DRAFT_KEY=Space.key+'-draft'
   let FORM_CTX=null
@@ -861,7 +857,7 @@
     const fromDraft = !!(draft && draft.key === key && draft.idx === idx)
     if (fromDraft) Object.assign(rec, draft.values)
     const body = mod.fields.map(f => {
-      const v = rec[f.k] != null ? rec[f.k] : ''
+      const v = rec[f.k] != null ? rec[f.k] : f.type==='date' && ['time','date'].includes(f.k)?day():''
       let input
       if (f.type === 'select') {
         const opts = typeof f.options === 'function' ? f.options() : f.options
@@ -911,9 +907,15 @@
       if (f.required && !val) { toast('请填写：' + f.label); return }
       rec[f.k] = f.type === 'number' && val !== '' ? Number(val) : val
     }
-    if(list.some((x,i)=>i!==idx&&((rec.code&&x.code===rec.code)||(rec.no&&x.no===rec.no)||(['stores','suppliers'].includes(key)&&x.name===rec.name))))return toast('编码、名称或单号已存在')
+    if(list.some((x,i)=>i!==idx&&((rec.code&&x.code===rec.code)||(rec.no&&x.no===rec.no)||(['stores','suppliers','dishes'].includes(key)&&x.name===rec.name))))return toast('编码、名称或单号已存在')
     if(key==='expenses'&&!Ledger.validMoney(rec.amount))return toast('请核对金额')
     if(key==='dishes'&&rec.status==='在售'&&!Ledger.validMoney(rec.price))return toast('在售菜品请填写有效售价')
+    if(idx>=0&&['suppliers','dishes'].includes(key)&&rec.name!==list[idx].name){
+      const field=key==='suppliers'?'supplier':'dish'
+      for(const rows of Object.values(D).filter(Array.isArray))for(const x of rows){
+        if(x[field]===list[idx].name)x[field]=rec.name
+      }
+    }
     if(key==='stores'&&idx>=0&&rec.name!==list[idx].name){
       for(const rows of Object.values(D).filter(Array.isArray))for(const x of rows){
         if(x.store===list[idx].name)x.store=rec.name
@@ -935,6 +937,8 @@
     const mod = MODULES[key]
     const list = mod.list()
     const o = list[idx]
+    if(key==='stores'&&Object.values(D).filter(Array.isArray).some(rows=>rows.some(x=>x.store===o.name||x.to===o.name)))return toast('该门店已关联单据，请先核对关联记录')
+    if(key==='suppliers'&&D.orders.some(x=>x.supplier===o.name))return toast('已有采购单，请改为暂停合作')
     const label = o.dish || o.name || o.title || o.no || o.code || mod.name
     if (!window.confirm('确定删除「' + label + '」？')) return
     list.splice(idx, 1)
@@ -1246,6 +1250,7 @@
     </div>`
   }
   function pageDashboard(){
+    if(!D.org.name)return card('建立品牌','请先创建品牌，再录入门店',ctl('建立品牌','open-brand','primary'),'')
     if(!D.stores.length)return card('建立第一家门店','完成基础档案后即可订货和填报营收','',
       '<div class="card-b">'+stepRow(1,'门店资料','录入门店、负责人及区域','stores','新建门店')+stepRow(2,'菜单与成本','维护菜品与成本卡','products','维护菜品')+stepRow(3,'供应商资料','订货前建立供应商档案','suppliers','维护供应商')+'</div>')
     const n=state.days||7,all=Ledger.daily(D)
@@ -1777,7 +1782,7 @@
   function pageLogs() {
     const rows = D.logs.map(l => [
       '<span style="color:#8b93a1">' + l.time + '</span>', '<span class="name">' + l.who + '</span>',
-      l.action, l.target, '<span style="color:#8b93a1">' + l.ip + '</span>'
+      esc(l.action), esc(l.target), '<span style="color:#8b93a1">' + l.ip + '</span>'
     ])
     return tablePage('操作日志', '本空间操作记录',
       '<button class="btn" data-act="export-table" data-name="操作日志">导出</button>',
@@ -1879,7 +1884,7 @@
   })
   document.addEventListener('change',e=>{
     const {id,value}=e.target
-    if(id==='scope'){state.scope=value;state.wbStore=value;render()}
+    if(id==='scope'){state.scope=value;state.wbStore=value;basket.clear();render()}
     if(id==='days'){state.days=Number(value);render()}
     if(id==='wbStore'||id==='posStore'){state.wbStore=value;basket.clear();render()}
     if(['guests','pay','service'].includes(id))state[id]=value
@@ -2110,6 +2115,7 @@
     if(act==='clear-cart'){basket.clear();render();return}
     if(act==='checkout')return checkout()
     if(act==='enter-store'){state.wbStore=el.dataset.name;closeDrawer();go('workbench');return}
+    if(act==='open-brand')return startOnboarding()
     if (act === 'save-brand') { saveBrand(); return }
 
     if (act === 'export-table') { exportTable(el.dataset.name); return }
@@ -2149,7 +2155,7 @@
       window.__picked = { lat: lat.toFixed(6), lng: lng.toFixed(6), city: el.dataset.city, place: el.dataset.name }
       return
     }
-    if (act === 'map-region') { state.mapRegion = el.value; render(); return }
+    if (act === 'map-region')return
     if (act === 'export-map') { exportMapCSV(); return }
     if (act === 'export-map-page') { exportMapPage(); return }
     if (act === 'status-list') {
@@ -2182,6 +2188,7 @@
     const el = e.target.closest('[data-act]')
     if (!el) return
     const act = el.dataset.act
+    if(act==='map-region'){state.mapRegion=el.value;render();return}
     if (act === 'filter-region') { state.storeRegion = el.value; render() }
     if (act === 'filter-type') { state.storeType = el.value; render() }
     if (act === 'filter-cat') { state.dishCat = el.value; render() }
@@ -2260,7 +2267,7 @@
       '<label class="field"><span>供应商</span><select class="input" id="wo_sup">' +
       sups.map(function (x) { return '<option>' + esc(x) + '</option>' }).join('') + '</select></label>' +
       '<label class="field"><span>单位</span><input class="input" id="wo_unit" value="份"></label><label class="field"><span>数量</span><input class="input" id="wo_qty" type="number" value="2"></label>' +
-      '<label class="field"><span>金额</span><input class="input" id="wo_amt" placeholder="例如：1,280.00"></label>' +
+      '<label class="field"><span>总金额（元）</span><input class="input" id="wo_amt" placeholder="例如：1,280.00"></label>' +
       '</div>',
       '<button class="btn" data-act="close-modal">取消</button>' +
       '<button class="btn primary" data-act="save-wb-order">提交订货</button>')

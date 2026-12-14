@@ -62,7 +62,7 @@
   .sheet h3 { margin:0 0 14px; font-size:16px; }
   .sheet .close { position:absolute; right:16px; top:14px; color:var(--muted); font-size:20px; }
 </style>
-<link rel="stylesheet" href="../assets/mobile.css?v=4"></head>
+<link rel="stylesheet" href="../assets/mobile.css?v=4.1"></head>
 <body>
 <header>
   <div class="h-top">
@@ -89,13 +89,13 @@
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="../assets/config.js?v=4"></script>
-<script src="../assets/icons.js?v=4"></script>
-<script src="../assets/data.js?v=4"></script>
-<script src="../assets/api.js?v=4"></script>
-<script src="../assets/ledger.js?v=4"></script>
-<script src="../assets/sync.js?v=4"></script>
-<script src="../assets/h5.js?v=4"></script>
+<script src="../assets/config.js?v=4.1"></script>
+<script src="../assets/icons.js?v=4.1"></script>
+<script src="../assets/data.js?v=4.1"></script>
+<script src="../assets/api.js?v=4.1"></script>
+<script src="../assets/ledger.js?v=4.1"></script>
+<script src="../assets/sync.js?v=4.1"></script>
+<script src="../assets/h5.js?v=4.1"></script>
 <script>
 (function () {
   var D=H5.load()
@@ -129,15 +129,15 @@
 
   function home() {
     var st = currentStore()
-    var revs = D.revenueDays.filter(function (r) { return r.store === st.name })
+    var revs=Ledger.daily(D).filter(r=>r.store===st.name).map(r=>({...r,revenue:fmt(r.net)}))
     var todayRev = revs.filter(function (r) { return r.date === today(0) })[0]
     var pending = D.orders.filter(function (o) { return o.store === st.name && Ledger.ready(o) })
     var exps = D.expenses.filter(function (e) { return e.store === st.name && e.status === '待审批' })
-    var week = revs.reduce(function (a, r) { return a + (parseInt(String(r.revenue).replace(/,/g, ''), 10) || 0) }, 0)
+    var week=revs.filter(r=>r.date>=today(6)&&r.date<=today(0)).reduce((a,r)=>a+Ledger.cents(r.net),0)/100
 
     return '<div class="kpi3">' +
       '<div class="kpi"><div class="lb">今日营业额</div><div class="vl">' + (todayRev ? todayRev.revenue : '—') + '<small>元</small></div></div>' +
-      '<div class="kpi"><div class="lb">待收货</div><div class="vl">' + pending.length + '<small>单</small></div></div>' +
+      '<div class="kpi"><div class="lb">待收货</div><div class="vl">' + (pending.length+D.shipments.filter(x=>x.to===st.name&&x.status==='已发车').length) + '<small>单</small></div></div>' +
       '<div class="kpi"><div class="lb">待审批费用</div><div class="vl">' + exps.length + '<small>笔</small></div></div>' +
       '</div>' +
       '<div class="card"><h3>快捷操作</h3><div class="bd"><div class="grid2">' +
@@ -270,6 +270,7 @@
         return '<div class="row"><div class="grow"><div class="t">' + esc(s.name) + '</div>' +
           '<div class="s">' + esc(s.role) + ' · ' + esc(s.status) + '</div></div></div>'
       }).join('') : '<div class="empty">还没有员工</div>') + '</div></div>' +
+      '<div class="card"><h3>报销进度</h3><div class="bd">'+(D.expenses.filter(x=>x.store===st.name).map(x=>'<div class="row"><span class="grow">'+esc(x.reason)+'</span>¥'+esc(x.amount)+' · '+esc(x.status)+'</div>').join('')||'暂无报销记录')+'</div></div>'+
       '<div class="card"><h3>其他</h3><div class="bd">' +
       '<button class="btn" onclick="location.href=\'../index.html\'+location.search">打开总部后台</button></div></div>'
   }
@@ -402,6 +403,7 @@
   $('#mask').onclick = closeSheet
 
   $('#switchStore').onclick = function () {
+    if(!D.stores.length)return toast('请先建立门店')
     if (D.stores.length < 2) return toast('只有一家门店')
     $('#sheet').innerHTML = '<span class="close" id="shClose2">×</span><h3>选择门店</h3>' +
       D.stores.map(function (s) {
