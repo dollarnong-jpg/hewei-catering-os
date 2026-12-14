@@ -1,0 +1,91 @@
+// 单据统一用元展示，金额运算先转成分。
+window.Ledger = (() => {
+  const num = v => Number(String(v ?? '').replace(/,/g,'')) || 0
+  const cents = v => Math.round(num(v)*100)
+  function day(offset=0) {
+    const d = new Date()
+    d.setDate(d.getDate()-offset)
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+  }
+  const id = prefix => prefix + day().replaceAll('-','') + crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()
+  const validMoney = value => /^\d+(\.\d{1,2})?$/.test(String(value).replace(/,(?=\d{3}(?:[,\.]|$))/g,'')) && cents(value)>0 && Number.isSafeInteger(cents(value))
+  function report(d,r) {
+    if(!validMoney(r.net) && String(r.net)!=='0') return '请填写有效的实收金额'
+    const i=d.revenueDays.findIndex(x=>x.store===r.store&&x.date===r.date)
+    if(i>=0){
+      if(['已复核','已完成'].includes(d.revenueDays[i].status)) return '这天的日报已经复核，不能重复提交'
+      if(!confirm('该门店当天已有日报，确定用本次内容替换？')) return '已取消'
+      d.revenueDays.splice(i,1)
+    }
+    const payments=Object.values(r.pay).reduce((s,v)=>s+cents(v),0)
+    r.diff=payments ? ((payments-cents(r.net))/100).toFixed(2) : '未填'
+    r.status='待复核'
+    d.revenueDays.unshift(r)
+  }
+  function order(d,store,supplier,item,qty,unit,amount){
+    if(!item.trim()||!supplier||!d.suppliers.some(s=>s.name===supplier)) return '请填写品项并选择已建档的供应商'
+    if(!Number.isFinite(+qty)||+qty<=0||!validMoney(amount))return '请核对数量和总金额，均需大于零'
+    d.orders.unshift({no:id('PO'),store,supplier,item:item.trim(),unit:unit.trim()||'份',qty:+qty,items:1,
+      amount:(cents(amount)/100).toFixed(2),status:'待接单',time:day(),erp:false})
+  }
+  const ready=o=>o.status==='已发货'||(o.status==='待收货'&&!o.statusText?.includes('待发货'))
+  function receive(d,o){
+    if(!o||!ready(o))return false
+    o.status='已完成'
+    delete o.statusText
+    o.received=day()
+    if(o.item && o.qty) move(d,o.store,o.item,o.unit,+o.qty,o.no)
+    return true
+  }
+  function move(d,store,material,unit,qty,source){
+    d.movements.unshift({no:id('IN'),date:day(),store,material,unit,qty,source})
+  }
+  function stock(d){
+    const list=d.inventory.map(x=>({...x,store:x.store||'未分店'}))
+    for(const m of d.movements){
+      let x=list.find(x=>x.material===m.material&&x.store===m.store&&x.unit===m.unit)
+      if(!x)list.push(x={store:m.store,material:m.material,unit:m.unit,begin:0,inbound:0,outbound:0,stock:0,safe:0})
+      const k=m.qty>0?'inbound':'outbound'
+      x[k]=num(x[k])+Math.abs(m.qty)
+      x.stock=+(num(x.stock)+m.qty).toFixed(4)
+    }
+    return list
+  }
+  // 已报日报包含本店当天的收银小票，不再重复加总。
+  function daily(d) {
+    const rows=new Map(), key=x=>JSON.stringify([x.store,x.date])
+    for(const r of d.revenueDays){
+      if(!rows.has(key(r)))rows.set(key(r),{...r,net:num(r.net??r.revenue),guests:num(r.guests),bills:num(r.bills)})
+    }
+    for(const s of d.sales){
+      if(s.status==='已退款')continue
+      const k=key(s)
+      if(!rows.has(k))rows.set(k,{store:s.store,date:s.date,net:0,guests:0,bills:0,pay:{},pos:true})
+      const r=rows.get(k)
+      if(!r.pos)continue
+      r.net=(cents(r.net)+cents(s.amount))/100
+      r.guests+=s.guests
+      r.bills++
+      r.pay[s.pay]=(cents(r.pay[s.pay])+cents(s.amount))/100
+    }
+    return [...rows.values()].sort((a,b)=>b.date.localeCompare(a.date))
+  }
+  function demo(){
+    const d=structuredClone(SEED)
+    d.org.month=day().slice(0,7)
+    d.inventory.forEach(x=>x.store=d.stores[0].name)
+    d.revenueDays=[]
+    // 只在独立示例空间生成数据，便于比较连续两个周期。
+    for(let i=0;i<60;i++)d.stores.forEach((s,j)=>{
+      const net=Math.round((10700-520*j)*(1+.14*Math.cos(i*1.63)+.08*Math.sin(i*3)+.05*Math.sin(j+i*.4))*(i<7?1.09:1))
+      const guests=Math.round(net/(40+4*Math.sin(i*1.3+j)))
+      const bills=Math.round(guests/(1.38+.06*Math.sin(i*2.1)))
+      const pay={wechat:Math.round(net*.48),alipay:Math.round(net*.25),meituan:Math.round(net*.15),cash:Math.round(net*.07)}
+      pay.member=net-Object.values(pay).reduce((a,b)=>a+b,0)
+      d.revenueDays.push({store:s.name,date:day(i),net,revenue:net,gross:net,bills,guests,pay,diff:'0.00',
+        avgGuest:(net/guests).toFixed(2),avgBill:(net/bills).toFixed(2),status:i===0&&j<4?'待复核':'已复核'})
+    })
+    return d
+  }
+  return {num,cents,day,id,validMoney,order,report,move,receive,ready,stock,daily,demo}
+})()

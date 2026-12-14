@@ -16,7 +16,7 @@ fi
 echo "== 准备前端站点 =="
 rm -rf site
 mkdir -p site
-cp -R ../hewei-os/hq-admin/. site/
+cp -R ../hewei-os/console/. site/
 # 同源部署：前端直接调 /api/v1，不需要跨域和绝对地址
 sed -i "s#window.API_DEFAULT = .*#window.API_DEFAULT = '/api/v1'#" site/assets/config.js
 

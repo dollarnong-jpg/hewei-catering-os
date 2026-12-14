@@ -30,6 +30,6 @@ services:
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certs:/etc/nginx/certs:ro
-      - ./hq-admin:/usr/share/nginx/html/hq-admin:ro
+      - ../console:/usr/share/nginx/html/hq-admin:ro
     depends_on:
       - api
