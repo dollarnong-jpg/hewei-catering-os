@@ -29,7 +29,8 @@
       { id: 'recons', label: '采购对账', icon: '⁂', perm: 'recon' },
       { id: 'inventory', label: '收发存', icon: '▣', perm: 'inventory' },
       { id: 'stocktakes', label: '盘点', icon: '▧', perm: 'stocktake' },
-      { id: 'transfers', label: '调拨', icon: '⇋', perm: 'transfer' }
+      { id: 'transfers', label: '调拨', icon: '⇋', perm: 'transfer' },
+      { id: 'prod', label: '生产配送', icon: '▦', perm: 'purchase' }
     ] },
     { group: '财务', items: [
       { id: 'expenses', label: '费用报销', icon: '¥', perm: 'expense' },
@@ -64,7 +65,7 @@
   ]
 
   const TITLES = {
-    dashboard: '经营驾驶舱', workbench: '门店工作台', stores: '门店管理', storemap: '门店地图', revenue: '营收日报',
+    dashboard: '经营驾驶舱', workbench: '门店工作台', stores: '门店管理', storemap: '门店地图', revenue: '营收日报', prod: '生产配送',
     inspections: '运营检查', cleaning: '周清洁', schedules: '排班', attendance: '考勤',
     products: '菜品档案', boms: 'BOM 成本卡', plans: '采购计划', dispatch: '分派看板',
     purchase: '采购订单', suppliers: '供应商', recons: '采购对账',
@@ -80,6 +81,7 @@
   const SUBTITLES = {
     dashboard: '华南大区 · 12 家门店 · 数据更新至 20:40',
     workbench: '以门店身份订货、收货、报营收、报费用',
+    prod: '中央厨房生产工单与配送单',
     stores: '门店档案、营业状态与本月经营',
     storemap: '门店分布 · 按区域查看与导出',
     revenue: '门店填报的营收日报与总部复核',
@@ -1508,6 +1510,28 @@
     toast('已为 ' + D.stores.length + ' 家门店生成模拟数据')
   }
 
+  function pageProd() {
+    const w = D.workOrders || []
+    const s = D.shipments || []
+    const wRows = w.map(function (x) {
+      return [esc(x.no), esc(x.product), esc(x.qty) + ' 份', esc(x.planDate), tag(x.status),
+        x.status === '已完成' ? esc(x.output) + ' / 损耗 ' + esc(x.loss) : '—']
+    })
+    const sRows = s.map(function (x) {
+      return [esc(x.no), esc(x.to), esc(x.items) + ' 项', esc(x.ts), tag(x.status)]
+    })
+    return kpiRow([
+      { label: '待开工', value: w.filter(function (x) { return x.status === '待开工' }).length, unit: '单' },
+      { label: '生产中', value: w.filter(function (x) { return x.status === '生产中' }).length, unit: '单' },
+      { label: '待发车', value: s.filter(function (x) { return x.status === '待发车' }).length, unit: '单' },
+      { label: '已完成工单', value: w.filter(function (x) { return x.status === '已完成' }).length, unit: '单' }
+    ]) +
+      card('生产工单', '来自加工厂端 · 共 ' + w.length + ' 单', '',
+        table(['工单号', '产品', '数量', '计划日期', '状态', '产出/损耗'], wRows, [2])) +
+      card('配送单', '加工厂 → 门店 · 共 ' + s.length + ' 单', '',
+        table(['配送单', '门店', '品项', '日期', '状态'], sRows, [2]))
+  }
+
   function pageWorkbench() {
     if (!D.stores.length) {
       return '<div class="card"><div class="card-b" style="padding:40px 32px;text-align:center">' +
@@ -2399,7 +2423,7 @@
   /* ---------------- 路由 ---------------- */
   const PAGES = {
     dashboard: pageDashboard,
-    workbench: pageWorkbench, stores: pageStores, storemap: pageStoreMap, revenue: pageRevenue, inspections: pageInspections,
+    workbench: pageWorkbench, prod: pageProd, stores: pageStores, storemap: pageStoreMap, revenue: pageRevenue, inspections: pageInspections,
     cleaning: pageCleaning, schedules: pageSchedules, attendance: pageAttendance,
     products: pageProducts, boms: pageBoms, plans: pagePlans, dispatch: pageDispatch,
     purchase: pagePurchase, suppliers: pageSuppliers, recons: pageRecons,
