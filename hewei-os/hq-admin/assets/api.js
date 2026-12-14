@@ -10,7 +10,7 @@ window.API = (function () {
   const KEY = 'duoduo-api'
   const SB_URL = String(window.SUPABASE_URL || '').replace(/\/+$/, '')
   const SB_KEY = String(window.SUPABASE_KEY || '')
-  const SB = !!(SB_URL && SB_KEY)
+  const SB = !!(SB_URL && SB_KEY)  // 配置了云库即启用
 
   function readSaved() {
     try { return localStorage.getItem(KEY) || '' } catch (e) { return '' }
@@ -33,8 +33,10 @@ window.API = (function () {
     return local ? 'http://127.0.0.1:8080/api/v1' : ''
   }
 
-  const BASE = SB ? '' : resolveBase()
-  const DEMO = !SB && !BASE
+  const forceDemo = /[?&]demo=1(&|$)/.test(location.search)
+  const SB_ON = SB && !forceDemo
+  const BASE = SB_ON ? '' : resolveBase()
+  const DEMO = !SB_ON && !BASE
   let token = ''
 
   function sbHeaders(extra) {
@@ -93,11 +95,11 @@ window.API = (function () {
 
   return {
     BASE: BASE,
-    SUPABASE: SB,
-    mode: SB ? 'supabase' : (BASE ? 'api' : 'demo'),
+    SUPABASE: SB_ON,
+    mode: SB_ON ? 'supabase' : (BASE ? 'api' : 'demo'),
     isDemo: function () { return DEMO },
     async login(phone, password) {
-      if (SB) {
+      if (SB_ON) {
         if (String(password || '') !== '123456') throw new Error('演示密码为 123456')
         return {
           accessToken: 'cloud',
@@ -112,10 +114,10 @@ window.API = (function () {
       return d
     },
     getState: function () {
-      return SB ? sbGetState() : call('/demo-state')
+      return SB_ON ? sbGetState() : call('/demo-state')
     },
     putState: function (payload) {
-      return SB ? sbPutState(payload) : call('/demo-state', 'PUT', { payload: payload })
+      return SB_ON ? sbPutState(payload) : call('/demo-state', 'PUT', { payload: payload })
     },
     get: function (p) { return call(p) },
     post: function (p, b) { return call(p, 'POST', b || {}) },

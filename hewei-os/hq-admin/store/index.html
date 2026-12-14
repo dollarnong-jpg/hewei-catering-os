@@ -106,7 +106,7 @@
   }
   var SB_URL = String(window.SUPABASE_URL || '').replace(/\/+$/, '')
   var SB_KEY = String(window.SUPABASE_KEY || '')
-  var SB = !!(SB_URL && SB_KEY)
+  var SB = !!(SB_URL && SB_KEY) && !/[?&]demo=1(&|$)/.test(location.search)
   var API_BASE = SB ? '' : (window.API_DEFAULT || '').replace(/\/+$/, '')
   var _q = location.search.match(/[?&]api=([^&]+)/)
   if (_q) { API_BASE = decodeURIComponent(_q[1]).replace(/\/+$/, ''); SB = false }
