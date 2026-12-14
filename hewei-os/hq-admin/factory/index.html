@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17352a">
+<title>加工厂端 · 多多餐饮</title>
+<style>
+  :root { --ink:#17352a; --gold:#e8c37a; --red:#b4442b; --line:#e6e9ee; --muted:#8b93a1; --bg:#f4f6f5; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#15181e; background:var(--bg); padding-bottom:64px; }
+  header { background:linear-gradient(160deg,#1d4436,#17352a); color:#fff; padding:16px; }
+  .h-top { display:flex; align-items:center; gap:10px; }
+  .logo { width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800; }
+  .h-title { font-size:15px; font-weight:600; }
+  .h-sub { font-size:12px; color:#b9cdc4; }
+  .wrap { padding:14px; }
+  .kpi3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .kpi .lb { font-size:11.5px; color:var(--muted); }
+  .kpi .vl { font-size:20px; font-weight:700; color:var(--ink); }
+  .kpi .vl small { font-size:11px; font-weight:400; color:var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; margin-bottom:14px; overflow:hidden; }
+  .card h3 { margin:0; padding:13px 14px; font-size:14px; border-bottom:1px solid #f0f2f5; display:flex; align-items:center; }
+  .card h3 .add { margin-left:auto; font-size:12px; color:var(--ink); background:#eef3f0; border:0; padding:5px 10px; border-radius:8px; }
+  .card .bd { padding:12px 14px; }
+  .btn { display:block; width:100%; padding:12px; border:0; border-radius:10px; background:#eef3f0; color:var(--ink); font-size:14px; font-weight:600; }
+  .btn.primary { background:var(--ink); color:#fff; }
+  .btn.sm { padding:7px 12px; width:auto; font-size:12.5px; border-radius:8px; }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:12.5px; color:#5f6b78; margin-bottom:6px; }
+  .field input, .field select { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:9px; font-size:15px; background:#fbfcfd; }
+  .row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid #f2f4f6; }
+  .row:last-child { border-bottom:0; }
+  .row .grow { flex:1; min-width:0; }
+  .row .t { font-size:14px; font-weight:600; }
+  .row .s { font-size:11.5px; color:var(--muted); }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef3f0; color:#3c5a4d; }
+  .tag.warn { background:#fdf4e3; color:#a4721a; }
+  .tag.ok { background:#e9f6ee; color:#1f8a4c; }
+  .empty { color:var(--muted); font-size:13px; text-align:center; padding:26px 10px; }
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:10; }
+  nav.tabs button { flex:1; border:0; background:none; padding:9px 0 10px; font-size:11px; color:#9aa3ae; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav.tabs button.on { color:var(--ink); font-weight:600; }
+  nav.tabs i { font-style:normal; font-size:17px; }
+  .toast { position:fixed; left:50%; bottom:84px; transform:translate(-50%,8px); background:#1d2b26; color:#fff; padding:9px 16px; border-radius:999px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  .mask { position:fixed; inset:0; background:rgba(10,20,16,.4); display:none; z-index:20; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; background:#fff; border-radius:16px 16px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); z-index:21; display:none; }
+  .mask.show, .sheet.show { display:block; }
+  .sheet h3 { margin:0 0 14px; font-size:16px; }
+  .sheet .close { position:absolute; right:16px; top:14px; color:var(--muted); font-size:20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="h-top">
+    <div class="logo" id="logo">多</div>
+    <div>
+      <div class="h-title" id="brand">加工厂端</div>
+      <div class="h-sub">中央厨房 · 生产与配送</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap" id="view"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on"><i>◉</i>首页</button>
+  <button data-tab="work"><i>▦</i>工单</button>
+  <button data-tab="ship"><i>⇉</i>配送</button>
+  <button data-tab="mine"><i>☺</i>我的</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet"></div>
+<script src="../assets/config.js"></script>
+<script src="../assets/h5.js"></script>
+<script>
+(function () {
+  var H = window.H5
+  H.load()
+  var tab = 'home'
+
+  function orders() { return (H.D && H.D.workOrders) || [] }
+  function ships() { return (H.D && H.D.shipments) || [] }
+  function stores() { return (H.D && H.D.stores) || [] }
+
+  function home() {
+    var w = orders()
+    var todayOut = w.filter(function (x) { return x.status === '已完成' && (x.finishDate || '') === H.today(0) })
+      .reduce(function (a, x) { return a + H.num(x.output) }, 0)
+    return '<div class="kpi3">' +
+      '<div class="kpi"><div class="lb">待开工</div><div class="vl">' + w.filter(function (x) { return x.status === '待开工' }).length + '<small>单</small></div></div>' +
+      '<div class="kpi"><div class="lb">生产中</div><div class="vl">' + w.filter(function (x) { return x.status === '生产中' }).length + '<small>单</small></div></div>' +
+      '<div class="kpi"><div class="lb">今日产出</div><div class="vl">' + H.fmt(todayOut) + '<small>份</small></div></div>' +
+      '</div>' +
+      '<div class="card"><h3>快捷操作</h3><div class="bd">' +
+      '<button class="btn primary" data-new-work="1">新建生产工单</button><div style="height:10px"></div>' +
+      '<button class="btn" data-new-ship="1">新建配送单</button></div></div>' +
+      '<div class="card"><h3>进行中的工单</h3><div class="bd">' +
+      (w.filter(function (x) { return x.status !== '已完成' }).length
+        ? w.filter(function (x) { return x.status !== '已完成' }).slice(0, 5).map(workRow).join('')
+        : '<div class="empty">暂无进行中的工单</div>') + '</div></div>'
+  }
+
+  function workRow(w) {
+    var idx = H.D.workOrders.indexOf(w)
+    var act = ''
+    if (w.status === '待开工') act = '<button class="btn sm primary" data-start="' + idx + '">开始生产</button>'
+    else if (w.status === '生产中') act = '<button class="btn sm primary" data-report="' + idx + '">报工</button>'
+    return '<div class="row"><div class="grow"><div class="t">' + H.esc(w.product) + '</div>' +
+      '<div class="s">' + H.esc(w.no) + ' · ' + H.esc(w.qty) + ' 份 · 计划 ' + H.esc(w.planDate) + '</div></div>' +
+      '<div style="text-align:right"><span class="tag ' + (w.status === '已完成' ? 'ok' : 'warn') + '">' + H.esc(w.status) + '</span>' +
+      (act ? '<div style="margin-top:6px">' + act + '</div>' : '') + '</div></div>'
+  }
+
+  function workTab() {
+    var list = orders()
+    return '<div class="card"><h3>生产工单<button class="add" data-new-work="1">新建</button></h3><div class="bd">' +
+      (list.length ? list.map(workRow).join('') : '<div class="empty">还没有工单</div>') + '</div></div>'
+  }
+
+  function shipRow(s) {
+    var idx = H.D.shipments.indexOf(s)
+    var act = s.status === '待发车' ? '<button class="btn sm primary" data-depart="' + idx + '">发车</button>' : ''
+    return '<div class="row"><div class="grow"><div class="t">' + H.esc(s.no) + ' → ' + H.esc(s.to) + '</div>' +
+      '<div class="s">' + H.esc(s.items) + ' 项 · ' + H.esc(s.ts) + '</div></div>' +
+      '<div style="text-align:right"><span class="tag ' + (s.status === '已发车' ? 'ok' : 'warn') + '">' + H.esc(s.status) + '</span>' +
+      (act ? '<div style="margin-top:6px">' + act + '</div>' : '') + '</div></div>'
+  }
+
+  function shipTab() {
+    return '<div class="card"><h3>配送单<button class="add" data-new-ship="1">新建</button></h3><div class="bd">' +
+      (ships().length ? ships().map(shipRow).join('') : '<div class="empty">还没有配送单</div>') + '</div></div>'
+  }
+
+  function mineTab() {
+    return '<div class="card"><h3>加工厂信息</h3><div class="bd">' +
+      '<div class="row"><div class="grow">所属品牌</div><div>' + H.esc((H.D && H.D.org && H.D.org.name) || '—') + '</div></div>' +
+      '<div class="row"><div class="grow">配送门店</div><div>' + stores().length + ' 家</div></div>' +
+      '<div class="row"><div class="grow">工单总数</div><div>' + orders().length + ' 单</div></div>' +
+      '</div></div>' +
+      '<div class="card"><h3>其他</h3><div class="bd">' +
+      '<button class="btn" onclick="location.href=\'../index.html\'">打开总部后台</button><div style="height:10px"></div>' +
+      '<button class="btn" onclick="location.href=\'../store/index.html\'">打开门店端</button></div></div>'
+  }
+
+  function render() {
+    var map = { home: home, work: workTab, ship: shipTab, mine: mineTab }
+    document.getElementById('view').innerHTML = (map[tab] || home)()
+    document.querySelectorAll('#tabs button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === tab)
+    })
+    document.getElementById('brand').textContent = (H.D && H.D.org && H.D.org.name) || '加工厂端'
+    bind()
+  }
+
+  function closeSheet() {
+    document.getElementById('sheet').classList.remove('show')
+    document.getElementById('mask').classList.remove('show')
+  }
+
+  function openSheet(html, onSubmit) {
+    var sh = document.getElementById('sheet')
+    sh.innerHTML = '<span class="close" id="shClose">×</span>' + html
+    sh.classList.add('show')
+    document.getElementById('mask').classList.add('show')
+    document.getElementById('shClose').onclick = closeSheet
+    var btn = sh.querySelector('[data-submit]')
+    if (btn) btn.onclick = function () { if (onSubmit() !== false) closeSheet() }
+  }
+
+  function newWork() {
+    openSheet('<h3>新建生产工单</h3>' +
+      '<div class="field"><label>产品</label><input id="w_product" placeholder="例如：腊味瓦煲饭半成品"></div>' +
+      '<div class="field"><label>数量（份）</label><input id="w_qty" type="number" placeholder="0"></div>' +
+      '<div class="field"><label>计划日期</label><input id="w_plan" type="date" value="' + H.today(0) + '"></div>' +
+      '<button class="btn primary" data-submit="1">创建</button>', function () {
+        var product = document.getElementById('w_product').value.trim()
+        if (!product) { H.toast('请填写产品'); return false }
+        H.D.workOrders.unshift({
+          no: 'WO' + H.today(0).replace(/-/g, '') + String(Date.now()).slice(-4),
+          product: product, qty: H.num(document.getElementById('w_qty').value) || 0,
+          planDate: document.getElementById('w_plan').value || H.today(0),
+          status: '待开工', output: 0, loss: 0, ts: H.today(0)
+        })
+        H.save(); render(); H.toast('工单已创建')
+      })
+  }
+
+  function newShip() {
+    var opts = stores().map(function (s) { return '<option>' + H.esc(s.name) + '</option>' }).join('') || '<option>门店</option>'
+    openSheet('<h3>新建配送单</h3>' +
+      '<div class="field"><label>送往门店</label><select id="s_to">' + opts + '</select></div>' +
+      '<div class="field"><label>品项数</label><input id="s_items" type="number" placeholder="0"></div>' +
+      '<button class="btn primary" data-submit="1">创建</button>', function () {
+        H.D.shipments.unshift({
+          no: 'SH' + H.today(0).replace(/-/g, '') + String(Date.now()).slice(-4),
+          to: document.getElementById('s_to').value,
+          items: H.num(document.getElementById('s_items').value) || 0,
+          status: '待发车', ts: H.today(0)
+        })
+        H.save(); render(); H.toast('配送单已创建')
+      })
+  }
+
+  function reportWork(idx) {
+    var w = H.D.workOrders[idx]
+    if (!w) return
+    openSheet('<h3>报工 · ' + H.esc(w.product) + '</h3>' +
+      '<div class="field"><label>产出（份）</label><input id="w_out" type="number" placeholder="0"></div>' +
+      '<div class="field"><label>损耗（份）</label><input id="w_loss" type="number" placeholder="0"></div>' +
+      '<button class="btn primary" data-submit="1">完成报工</button>', function () {
+        w.output = H.num(document.getElementById('w_out').value)
+        w.loss = H.num(document.getElementById('w_loss').value)
+        w.status = '已完成'; w.finishDate = H.today(0)
+        H.save(); render(); H.toast('报工完成：' + w.product)
+      })
+  }
+
+  function bind() {
+    document.querySelectorAll('[data-new-work]').forEach(function (b) { b.onclick = newWork })
+    document.querySelectorAll('[data-new-ship]').forEach(function (b) { b.onclick = newShip })
+    document.querySelectorAll('[data-start]').forEach(function (b) {
+      b.onclick = function () {
+        var w = H.D.workOrders[Number(b.dataset.start)]
+        if (!w) return
+        w.status = '生产中'
+        H.save(); render(); H.toast('已开始生产：' + w.product)
+      }
+    })
+    document.querySelectorAll('[data-report]').forEach(function (b) {
+      b.onclick = function () { reportWork(Number(b.dataset.report)) }
+    })
+    document.querySelectorAll('[data-depart]').forEach(function (b) {
+      b.onclick = function () {
+        var s = H.D.shipments[Number(b.dataset.depart)]
+        if (!s) return
+        s.status = '已发车'
+        H.save(); render(); H.toast('已发车：' + s.no)
+      }
+    })
+  }
+
+  document.getElementById('mask').onclick = closeSheet
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.onclick = function () { tab = b.dataset.tab; render(); window.scrollTo(0, 0) }
+  })
+
+  if (!H.D) {
+    H.sync().then(function () { render() })
+  } else {
+    render()
+    H.sync().then(function (pulled) { if (pulled) render() })
+  }
+})()
+</script>
+</body>
+</html>

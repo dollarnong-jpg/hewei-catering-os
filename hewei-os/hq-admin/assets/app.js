@@ -253,7 +253,8 @@
     approvals: ['name'], schedules: ['store'], attendanceRows: ['store'],
     inspections: ['store', 'date'], cleaning: ['store'], vouchers: ['store', 'period'],
     payroll: ['store'], dispatchBoard: ['store', 'material'], recons: ['supplier', 'period'],
-    inventory: ['material'], margin: ['dish'], daily: ['date'], logs: ['ts', 'who']
+    inventory: ['material'], margin: ['dish'], daily: ['date'], logs: ['ts', 'who'],
+    workOrders: ['no'], shipments: ['no']
   }
 
   function mergeStates(server, local) {
@@ -1550,6 +1551,8 @@
       '<button class="btn" data-act="wb-expense">报费用</button>' +
       '<button class="btn" data-act="seed-store">生成模拟数据</button>' +
       '<a class="btn" href="../store/index.html" target="_blank" style="text-decoration:none;text-align:center">门店端（手机网页版）</a>' +
+      '<a class="btn" href="../supplier/index.html" target="_blank" style="text-decoration:none;text-align:center">供应商端（网页版）</a>' +
+      '<a class="btn" href="../factory/index.html" target="_blank" style="text-decoration:none;text-align:center">加工厂端（网页版）</a>' +
       '</div>') +
     '<div class="grid grid-2">' +
       '<div class="card"><div class="card-h"><h3>本店订单</h3><span class="sub">待收货可直接确认</span>' +

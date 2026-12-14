@@ -414,7 +414,8 @@ window.BLANK = function () {
     stocktakes: [], transfers: [], margin: [], daily: [],
     revenueDays: [], inspections: [], cleaning: [], schedules: [], attendanceRows: [],
     expenses: [], vouchers: [], staff: [], contracts: [], payroll: [],
-    docs: [], quizzes: [], exams: [], members: [], campaigns: [], logs: []
+    docs: [], quizzes: [], exams: [], members: [], campaigns: [], logs: [],
+    workOrders: [], shipments: []
   }
 }
 
