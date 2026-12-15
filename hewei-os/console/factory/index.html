@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17352a">
 <title>加工厂端 · 多多餐饮</title>
-<link rel="stylesheet" href="../assets/tokens.css?v=5.0">
-<link rel="stylesheet" href="../assets/mobile.css?v=5.0"></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=6.1">
+<link rel="stylesheet" href="../assets/mobile.css?v=6.1"></head>
 <body>
 <header>
   <div class="h-top">
@@ -30,13 +30,15 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="操作详情"></div>
-<script src="../assets/config.js?v=5.0"></script>
-<script src="../assets/icons.js?v=5.0"></script>
-<script src="../assets/data.js?v=5.0"></script>
-<script src="../assets/api.js?v=5.0"></script>
-<script src="../assets/ledger.js?v=5.0"></script>
-<script src="../assets/sync.js?v=5.0"></script>
-<script src="../assets/h5.js?v=5.0"></script>
+<script src="../assets/config.js?v=6.1"></script>
+<script src="../assets/icons.js?v=6.1"></script>
+<script src="../assets/data.js?v=6.1"></script>
+<script src="../assets/api.js?v=6.1"></script>
+<script src="../assets/rules.js?v=6.1"></script>
+<script src="../assets/ledger.js?v=6.1"></script>
+<script src="../assets/sync.js?v=6.1"></script>
+<script src="../assets/h5.js?v=6.1"></script>
+<script src="../assets/field.js?v=6.1"></script>
 <script>
 (function () {
   var H = window.H5
@@ -115,6 +117,7 @@
     })
     document.getElementById('brand').textContent = (H.D && H.D.org && H.D.org.name) || '加工厂端'
     bind()
+    fieldExtras('factory',tab,'',render)
   }
 
   function closeSheet() {
@@ -140,7 +143,7 @@
       '<button class="btn primary" data-submit="1">创建</button>', function () {
         var product = document.getElementById('w_product').value.trim()
         if (!product) { H.toast('请填写产品'); return false }
-        if(!(Number(document.getElementById('w_qty').value)>0)) {H.toast('数量须大于零');return false}
+        if(!(Number.isInteger(+document.getElementById('w_qty').value)&&Number(document.getElementById('w_qty').value)>0)) {H.toast('数量须大于零');return false}
         H.D.workOrders.unshift({
           no: Ledger.id('WO'),
           product: product, qty: H.num(document.getElementById('w_qty').value) || 0,
@@ -163,7 +166,7 @@
         const w=lots.find(x=>x.no===document.getElementById('s_work').value)
         const left=w.output-ships().filter(x=>x.work===w.no).reduce((a,b)=>a+Number(b.items),0)
         const qty=Number(document.getElementById('s_items').value)
-        if(!(qty>0&&qty<=left)){H.toast('可配送 '+left+' 份，请核对');return false}
+        if(!(Number.isInteger(qty)&&qty>0&&qty<=left)){H.toast('可配送 '+left+' 份，请核对');return false}
         H.D.shipments.unshift({work:w.no,product:w.product,
           no: Ledger.id('SH'),
           to: document.getElementById('s_to').value,
@@ -183,6 +186,7 @@
       '<button class="btn primary" data-submit="1">完成报工</button>', function () {
         const output=Number(document.getElementById('w_out').value),loss=Number(document.getElementById('w_loss').value)
         if(output<0||loss<0||output+loss<=0){H.toast('请填写有效产出及损耗');return false}
+        if(!Number.isInteger(output)||!Number.isInteger(loss)||output+loss!==Number(w.qty)){H.toast('产出与损耗合计须等于工单 '+w.qty+' 份');return false}
         w.output = H.num(document.getElementById('w_out').value)
         w.loss = H.num(document.getElementById('w_loss').value)
         w.status = '已完成'; w.finishDate = H.today(0)

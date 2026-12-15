@@ -1,6 +1,6 @@
 // Two isolated browser stores and a versioned mock of the shared test database.
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
-let version=1,cloud={},writes=0
+let version=1,cloud={stores:[{code:'S',name:'店'}]},writes=0
 function browser(){
   const values=new Map()
   const context=vm.createContext({
@@ -20,7 +20,7 @@ function browser(){
     }
   })
   context.window=context
-  for(const f of ['data','ledger','sync'])vm.runInContext(fs.readFileSync(__dirname+'/../console/assets/'+f+'.js','utf8'),context)
+  for(const f of ['data','rules','ledger','sync'])vm.runInContext(fs.readFileSync(__dirname+'/../console/assets/'+f+'.js','utf8'),context)
   return context.Space
 }
 ;(async()=>{
@@ -29,8 +29,8 @@ function browser(){
   await Promise.all([a.sync(),b.sync()])
   assert.equal(writes,0)
   const x=a.load(),y=b.load()
-  x.orders.push({no:'A',status:'待接单'})
-  y.orders.push({no:'B',status:'待接单'})
+  x.orders.push({no:'A',status:'待接单',store:'店'})
+  y.orders.push({no:'B',status:'待接单',store:'店'})
   a.save(x);b.save(y)
   const results=await Promise.all([a.sync(),b.sync()])
   assert.equal(results.filter(Boolean).length,1)

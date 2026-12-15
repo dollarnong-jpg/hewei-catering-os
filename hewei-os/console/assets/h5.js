@@ -33,11 +33,15 @@ window.H5=(()=>{
   portal.className='portals'
   portal.innerHTML=['','store/','supplier/','factory/'].map((path,i)=>
     '<a class="'+(path&&location.pathname.includes('/'+path)?'on':'')+'" href="'+esc(Space.link('../'+path+'index.html'))+'">'+['总部','门店','供应商','加工厂'][i]+'</a>').join('')+'<small></small>'
+  if(window.PRIVATE){
+    if(PRIVATE.role!=='HQ_ADMIN')portal.querySelectorAll('a:not(.on)').forEach(el=>el.remove())
+    const logout=document.createElement('a');logout.href='/logout';logout.textContent='退出';portal.append(logout)
+  }
   document.body.prepend(portal)
   async function watch(render){
     if(API.mode==='api') await API.login()
     Space.watch(data=>{D=data;render(data)},s=>portal.querySelector('small').textContent=s)
-    await Space.sync()
+    if(!await Space.sync()&&window.PRIVATE)return toast("暂未同步，请刷新重试")
     render(D)
   }
   document.addEventListener('input',e=>{if(e.target.closest('#view .field'))e.target.dataset.editing='1'})

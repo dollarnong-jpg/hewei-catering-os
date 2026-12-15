@@ -1,6 +1,8 @@
 // 四端共用同一套状态。把本地编辑相对上次读取的变化应用到最新快照。
 // 不同单据可合并。同一单据的并发修改停下并提示，避免把发货状态退回。
 window.Space=(()=>{
+  const memory=new Map()
+  const cache=window.PRIVATE?{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}:localStorage
   const sample=API.isDemo(), params=new URLSearchParams(location.search)
   const blank=params.has('blank')
   const key='duoduo-v4-'+(sample?(blank?'blank':'sample'):API.SUPABASE?'shared':API.BASE)
@@ -41,37 +43,46 @@ window.Space=(()=>{
     }
     return out
   }
-  const complete=d=>Object.assign(BLANK(),d)
-  const read=()=>JSON.parse(localStorage.getItem(key)||'null')
+  function complete(d){
+    const defaults=BLANK(),result=Object.assign({},defaults,d)
+    if(sample&&!blank&&!d.schemes)result.schemes=result.suppliers.map((s,i)=>({no:'SC'+i,supplier:s.name,name:s.name+'常规订货',status:'启用'}))
+    result.params=[...result.params,...defaults.params.filter(p=>!result.params.some(x=>x.key===p.key))]
+    return result
+  }
+  const read=()=>JSON.parse(cache.getItem(key)||'null')
   let current,listener,notice=()=>{},running=false,timer,started=false
-  const busy=()=>document.querySelector('.sheet.show,.modal.show,.drawer.show')||document.querySelector('[data-editing]')
+  const busy=()=>document.querySelector('.fieldDialog[open],.sheet.show,.modal.show,.drawer.show')||document.querySelector('[data-editing]')
   function load(){
     let saved=read()
     if(!saved){
       let data=complete(sample&&!blank?Ledger.demo():{})
       saved={data,base:null}
-      localStorage.setItem(key,JSON.stringify(saved))
+      cache.setItem(key,JSON.stringify(saved))
     }
-    current=saved.data
+    current=complete(saved.data)
     return structuredClone(current)
   }
   function save(data){
     try{
       const saved=read()
       const names={sales:'收银流水',orders:'采购订单',revenueDays:'营收日报',expenses:'费用报销',movements:'库存流水',shipments:'配送单',workOrders:'生产工单',stores:'门店',dishes:'菜品',suppliers:'供应商',boms:'成本卡',params:'业务参数',plans:'采购计划',recons:'对账单',staff:'员工',members:'会员'}
-      const action=Object.keys(names).filter(k=>!same(current[k],data[k])).map(k=>names[k]).join('、')
+      Object.assign(names,{inspections:'巡检',attendanceRows:'考勤',schedules:'排班',contracts:'劳动合同',payroll:'薪资',cleaning:'清洁',campaigns:'活动',stocktakes:'盘点',transfers:'调拨',approvals:'审批配置',roles:'角色',vouchers:'凭证月结',wallet:'储值流水',coupons:'优惠券',schemes:'订货方案',materials:'物料',budgets:'预算',recipes:'配方',quizzes:'题库',docs:'资料',exams:'考试'})
+      const action=Object.keys(data).filter(k=>k!=='logs').filter(k=>!same(current[k],data[k])).map(k=>names[k]||k).join('、')
       if(action){
         const who=document.querySelector('#roleSwitch option:checked')?.textContent||document.title.split(' · ')[0]
         data.logs.unshift({no:Ledger.id('L'),time:new Date().toLocaleString('zh-CN'),who,action:'更新',target:action,ip:'—'})
       }
-      saved.data=merge(current,data,saved.data)
+      const base=complete(saved.data)
+      saved.data=merge(current,data,base)
+      const error=Rules.validate(base,saved.data)
+      if(error)throw Error(error)
       if(!sample && !saved.base)throw Error('请等待云端加载完成')
-      localStorage.setItem(key,JSON.stringify(saved))
+      cache.setItem(key,JSON.stringify(saved))
       current=structuredClone(data)
       document.querySelectorAll('[data-editing]').forEach(x=>x.removeAttribute('data-editing'))
       if(!sample)notice('待同步')
       clearTimeout(timer)
-      timer=setTimeout(sync,180)
+      timer=setTimeout(sync,window.PRIVATE?0:180)
     }catch(e){
       alert('本次未保存。'+(e.name==='QuotaExceededError'?'浏览器存储空间不足，请减少图片。':e.message))
       for(const k of Object.keys(data))delete data[k]
@@ -81,8 +92,8 @@ window.Space=(()=>{
   }
   function refresh(){
     const saved=read()
-    if(!busy()&&saved&&!same(current,saved.data)){
-      current=saved.data
+    if(!busy()&&saved&&!same(current,complete(saved.data))){
+      current=complete(saved.data)
       listener?.(structuredClone(current))
     }
   }
@@ -95,18 +106,21 @@ window.Space=(()=>{
         const remote=complete(JSON.parse(result.payload||'{}'))
         const before=read()
         const data=before.base?merge(before.base,before.data,remote):remote
+        const invalid=Rules.validate(remote,data)
+        if(invalid)throw Error('冲突 '+invalid)
         if(!same(data,remote))await API.putState(JSON.stringify(data),result.updatedAt)
         const latest=read()
         if(same(before.base,latest.base)){
           latest.data=merge(before.data,latest.data,data)
           latest.base=data
-          localStorage.setItem(key,JSON.stringify(latest))
+          cache.setItem(key,JSON.stringify(latest))
         }
-        notice(same(latest.base,latest.data)?'共享测试 · 已同步':'待同步')
+        notice(same(latest.base,latest.data)?(window.PRIVATE?'已同步':'共享测试 · 已同步'):'待同步')
       }else notice(blank?'本机工作区':'本机演示')
       refresh()
       return true
     }catch(e){
+      if(window.PRIVATE){notice('未同步 · '+e.message);return false}
       notice(e.message.includes('冲突')?'同步冲突 · 请备份':'未同步 · 将重试')
       return false
     }finally{running=false}
@@ -121,7 +135,14 @@ window.Space=(()=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
     setInterval(()=>{if(!document.hidden)sync()},15000)
   }
+  if(window.PRIVATE){
+    addEventListener('beforeunload',event=>{
+      const state=read()
+      if(state?.base&&!same(state.base,state.data)){event.preventDefault();event.returnValue=''}
+    })
+    setInterval(()=>{const state=read();if(state?.base&&!same(state.base,state.data))sync()},1500)
+  }
   return {load,watch,save,sync,merge,key,sample,blank,read,
-    reset:()=>{if(sample){localStorage.setItem(key,JSON.stringify({base:null,data:BLANK()}));location.reload()}},
+    reset:()=>{if(sample){cache.setItem(key,JSON.stringify({base:null,data:BLANK()}));location.reload()}},
     link:path=>path+location.search}
 })()

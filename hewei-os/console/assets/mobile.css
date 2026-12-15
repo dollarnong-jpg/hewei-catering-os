@@ -1,4 +1,11 @@
 /* Shared field workspaces */
+.fieldActions{display:flex;flex-wrap:wrap;gap:8px}
+.fieldActions .btn{flex:1 0 28%;min-height:42px}
+.fieldDialog{width:min(430px,94vw);padding:20px;border:0;border-radius:var(--radius);color:var(--ink);max-height:86dvh;margin:auto}
+.fieldDialog::backdrop{background:#12221a77}
+.fieldDialog label.field{display:block}
+.fieldDialog [role=alert]{color:#b23333}
+.fieldDialog h3{margin-top:0}
 body{font-size:14px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .portals,.h-top,.wrap,nav.tabs{width:100%;max-width:872px;margin:auto}
 .portals,.h-top,.row,.card h3,nav.tabs{display:flex;align-items:center}

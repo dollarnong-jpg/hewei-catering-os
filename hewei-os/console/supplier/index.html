@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17352a">
 <title>供应商端 · 多多餐饮</title>
-<link rel="stylesheet" href="../assets/tokens.css?v=5.0">
-<link rel="stylesheet" href="../assets/mobile.css?v=5.0"></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=6.1">
+<link rel="stylesheet" href="../assets/mobile.css?v=6.1"></head>
 <body>
 <header>
   <div class="h-top">
@@ -29,13 +29,15 @@
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="../assets/config.js?v=5.0"></script>
-<script src="../assets/icons.js?v=5.0"></script>
-<script src="../assets/data.js?v=5.0"></script>
-<script src="../assets/api.js?v=5.0"></script>
-<script src="../assets/ledger.js?v=5.0"></script>
-<script src="../assets/sync.js?v=5.0"></script>
-<script src="../assets/h5.js?v=5.0"></script>
+<script src="../assets/config.js?v=6.1"></script>
+<script src="../assets/icons.js?v=6.1"></script>
+<script src="../assets/data.js?v=6.1"></script>
+<script src="../assets/api.js?v=6.1"></script>
+<script src="../assets/rules.js?v=6.1"></script>
+<script src="../assets/ledger.js?v=6.1"></script>
+<script src="../assets/sync.js?v=6.1"></script>
+<script src="../assets/h5.js?v=6.1"></script>
+<script src="../assets/field.js?v=6.1"></script>
 <script>
 (function () {
   var H = window.H5
@@ -53,9 +55,9 @@
   }
   function myOrders() {
     var name = current().name
-    return ((H.D && H.D.orders) || []).filter(function (o) { return o.supplier === name })
+    return ((H.D && H.D.orders) || []).filter(function (o) { return o.supplier === name && !['待区域审批','待总监审批','待审核','已驳回'].includes(o.status) })
   }
-  function pendingAccept() { return myOrders().filter(function (o) { return o.status === '待接单' || o.status === '待审核' }) }
+  function pendingAccept() { return myOrders().filter(function (o) { return o.status === '待接单' }) }
   function pendingShip() { return myOrders().filter(function (o) { return (o.status === '待发货'||o.status==='待收货'&&o.statusText?.includes('待发货')) }) }
   function myRecons() {
     var name = current().name
@@ -79,13 +81,13 @@
     if (!list.length) return '<div class="empty">还没有订单</div>'
     return list.map(function (o) {
       var act = ''
-      if (o.status === '待接单' || o.status === '待审核') {
-        act = '<button class="btn sm primary" data-accept="' + H.D.orders.indexOf(o) + '">接单</button>'
+      if (o.status === '待接单') {
+        act = '<button class="btn sm primary" data-accept="' + H.D.orders.indexOf(o) + '">接单</button><button class="btn sm red" data-reject="'+H.D.orders.indexOf(o)+'">拒单</button>'
       } else if ((o.status === '待发货'||o.status==='待收货'&&o.statusText?.includes('待发货'))) {
         act = '<button class="btn sm primary" data-ship="' + H.D.orders.indexOf(o) + '">发货</button>'
       }
       return '<div class="row"><div class="grow"><div class="t">' + H.esc(o.no) + '</div>' +
-        '<div class="s">' + H.esc(o.store) + ' · ' + H.esc(o.item?o.item+' × '+o.qty+o.unit:o.items+' 项') + ' · ' + H.esc(o.amount) + ' 元</div></div>' +
+        '<div class="s">' + H.esc(o.store) + ' · ' + H.esc(o.item?o.item+' × '+o.qty+o.unit:o.items+' 项') + ' · ' + H.esc(o.amount) + ' 元' + (o.quality?' · '+H.esc(o.quality+' '+o.reason+' · 应付 ¥'+o.payable):'')+'</div></div>' +
         '<div style="text-align:right"><span class="tag ' + (H5.orderColor(o)) + '">' + H.esc(o.statusText || o.status) + '</span>' +
         (act ? '<div style="margin-top:6px">' + act + '</div>' : '') + '</div></div>'
     }).join('')
@@ -102,7 +104,7 @@
         return '<div class="row"><div class="grow"><div class="t">' + H.esc(r.period) + '</div>' +
           '<div class="s">应付 ' + H.esc(r.payable) + ' 元 · 差异 ' + H.esc(r.diff) + ' 元</div></div>' +
           '<div style="text-align:right"><span class="tag ' + (r.status === '已确认' ? 'ok' : 'warn') + '">' + H.esc(r.status) + '</span>' +
-          (r.status === '待确认' ? '<div style="margin-top:6px"><button class="btn sm primary" data-recon="' + H.D.recons.indexOf(r) + '">确认对账</button></div>' : '') +
+          (r.status === '待确认' && r.origin!=='供应商' ? '<div style="margin-top:6px"><button class="btn sm primary" data-recon="' + H.D.recons.indexOf(r) + '">确认对账</button></div>' : '') +
           '</div></div>'
       }).join('') : '<div class="empty">还没有对账单</div>') + '</div></div>'
   }
@@ -136,9 +138,15 @@
       return '<option' + (s.name === current().name ? ' selected' : '') + '>' + H.esc(s.name) + '</option>'
     }).join('')
     bind()
+    fieldExtras('supplier',tab,current().name,render)
   }
 
   function bind() {
+    document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{
+      const order=H.D.orders[b.dataset.reject],reason=prompt('请填写拒单原因')
+      if(!reason?.trim()||order.status!=='待接单')return
+      order.reason=reason.trim();order.status='已拒单';delete order.statusText;H.save();render();H.toast('已拒单')
+    })
     document.querySelectorAll('[data-go]').forEach(function (b) {
       b.onclick = function () { tab = b.dataset.go; render(); window.scrollTo(0, 0) }
     })

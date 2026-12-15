@@ -152,6 +152,7 @@ window.SEED = {
   },
 
   params: [
+    { key:'deduct', label:'销售按生效配方自动扣库存', on:false, group:'库存' },
     { key: 'poApprove', label: '采购订单需区域经理审批', desc: '金额超过 5000 元时触发', on: true, group: '采购' },
     { key: 'mustPlan', label: '订货必须选择订货方案', desc: '未选订货方案不能提交', on: true, group: '采购' },
     { key: 'autoErp', label: '入库单自动生成 ERP 单据', desc: '关闭时需人工推送', on: false, group: '采购' },
@@ -415,7 +416,8 @@ window.BLANK = function () {
     revenueDays: [], inspections: [], cleaning: [], schedules: [], attendanceRows: [],
     expenses: [], vouchers: [], staff: [], contracts: [], payroll: [],
     docs: [], quizzes: [], exams: [], members: [], campaigns: [], logs: [],
-    workOrders: [], shipments: [], sales: [], movements: []
+    workOrders: [], shipments: [], sales: [], movements: [],
+    plants:[], schemes:[], materials:[], warehouses:[], batches:[], quotations:[], asks:[], adjustments:[], wallet:[], coupons:[], payments:[], budgets:[], journal:[], invoices:[], settlements:[], tasks:[], shifts:[], utilities:[], checks:[], leaves:[], punches:[], questions:[], attempts:[], readings:[], reviews:[], notices:[], requests:[], yields:[], recipes:[], restocks:[], records:[], prices:[]
   }
 }
 

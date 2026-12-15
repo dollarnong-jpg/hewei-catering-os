@@ -10,6 +10,8 @@ window.Ledger = (() => {
   const id = prefix => prefix + day().replaceAll('-','') + crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()
   const validMoney = value => /^\d+(\.\d{1,2})?$/.test(String(value).replace(/,(?=\d{3}(?:[,\.]|$))/g,'')) && cents(value)>0 && Number.isSafeInteger(cents(value))
   function report(d,r) {
+    if(Rules.locked(d,r.store,r.date))return '此月已结账，无法补改日报'
+    if([r.bills,r.guests].some(x=>x!=null&&(!Number.isInteger(+x)||x<0))||Object.values(r.pay||{}).some(x=>+x<0))return '请核对人数、单数及支付金额'
     if(!validMoney(r.net) && String(r.net)!=='0') return '请填写有效的实收金额'
     const i=d.revenueDays.findIndex(x=>x.store===r.store&&x.date===r.date)
     if(i>=0){
@@ -22,19 +24,27 @@ window.Ledger = (() => {
     r.status='待复核'
     d.revenueDays.unshift(r)
   }
-  function order(d,store,supplier,item,qty,unit,amount){
+  function order(d,store,supplier,item,qty,unit,amount,scheme='',extra={}){
     if(!item.trim()||!supplier||!d.suppliers.some(s=>s.name===supplier)) return '请填写品项并选择已建档的供应商'
     if(!Number.isFinite(+qty)||+qty<=0||!validMoney(amount))return '请核对数量和总金额，均需大于零'
-    d.orders.unshift({no:id('PO'),store,supplier,item:item.trim(),unit:unit.trim()||'份',qty:+qty,items:1,
-      amount:(cents(amount)/100).toFixed(2),status:'待接单',time:day(),erp:false})
+    const order={...extra,scheme,no:id('PO'),store,supplier,item:item.trim(),unit:unit.trim()||'份',qty:+qty,items:1,
+      amount:(cents(amount)/100).toFixed(2),status:'待接单',time:day(),erp:false}
+    const error=Rules.orderCheck(d,order)
+    if(error)return error
+    d.orders.unshift(order)
   }
   const ready=o=>o.status==='已发货'||(o.status==='待收货'&&!o.statusText?.includes('待发货'))
   function receive(d,o){
     if(!o||!ready(o))return false
     o.status='已完成'
+    o.receivedQty=o.receivedQty??o.qty
+    if(o.qty&&o.receivedQty<o.qty)o.payable=(num(o.amount)*o.receivedQty/o.qty).toFixed(2)
     delete o.statusText
     o.received=day()
-    if(o.item && o.qty) move(d,o.store,o.item,o.unit,+o.qty,o.no)
+    if(o.item&&o.qty&&o.receivedQty>0){
+      const mat=d.materials?.find(x=>x.material===o.item&&x.pack===o.unit)
+      move(d,o.store,o.item,mat?.unit||o.unit,Rules.round(+o.receivedQty*(mat?.factor||1)),o.no)
+    }
     return true
   }
   function move(d,store,material,unit,qty,source){
@@ -74,6 +84,7 @@ window.Ledger = (() => {
   }
   function demo(){
     const d=structuredClone(SEED)
+    d.schemes=d.suppliers.map((s,i)=>({no:'SC'+i,supplier:s.name,name:s.name+'常规订货',status:'启用'}))
     d.org.month=day().slice(0,7)
     d.inventory.forEach(x=>x.store=d.stores[0].name)
     d.revenueDays=[]

@@ -7,6 +7,15 @@
    - Supabase：在 assets/config.js 填入项目 URL 与 anon key
    - 后端：设置页「连接后端」或用 ?api= */
 window.API = (function () {
+  if(window.PRIVATE){
+    async function request(payload,version){
+      const res=await fetch('/state',payload?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:JSON.parse(payload),version})}:{})
+      if(res.status===401){location.assign('/login');throw Error('请重新登录')}
+      if(!res.ok)throw Error(await res.text())
+      return res.json()
+    }
+    return {mode:'private',BASE:'private-'+PRIVATE.session,isDemo:()=>false,login:async()=>{},getState:()=>request(),putState:request}
+  }
   const KEY = 'duoduo-api'
   const SB_URL = String(window.SUPABASE_URL || '').replace(/\/+$/, '')
   const SB_KEY = String(window.SUPABASE_KEY || '')

@@ -146,7 +146,8 @@
     if (!acc) return
     AUTH.role = acc.role
     AUTH.label = acc.label
-    AUTH.perms = ROLE_PERMS[acc.role] || ['*']
+    AUTH.perms = ROLE_PERMS[acc.role] || []
+    if(window.PRIVATE&&acc.role==='REGION_MANAGER')AUTH.perms=AUTH.perms.filter(x=>!['approval','log'].includes(x))
   }
 
   const PAGE_PERMS = {}
@@ -235,9 +236,12 @@
 
   /* ---------------- 演示数据的增删改 ---------------- */
   const DRAFT_KEY=Space.key+'-draft'
+  const drafts=window.PRIVATE?{
+    getItem:key=>drafts[key], setItem:(key,value)=>{drafts[key]=value}, removeItem:key=>{delete drafts[key]}
+  }:localStorage
   let FORM_CTX=null
   function persist(){
-    D.dishes.forEach(d=>d.hasBom=D.boms.some(b=>b.dish===d.name))
+    if(!window.PRIVATE||['HQ_ADMIN','MERCHANDISER'].includes(PRIVATE.role))D.dishes.forEach(d=>d.hasBom=D.boms.some(b=>b.dish===d.name))
     Space.save(D)
   }
 
@@ -418,7 +422,7 @@
         draft.values.lat = p.lat
         if (!draft.values.address) draft.values.address = p.place || p.city
         if (!draft.values.region) draft.values.region = p.city
-        try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch (e) {}
+        try { drafts.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch (e) {}
       }
       window.__geoReturn = null
       openForm(back.key, back.idx)
@@ -432,7 +436,7 @@
   }
 
   function downloadText(filename, text, mime) {
-    const blob = new Blob(['\ufeff' + text], { type: mime || 'text/plain;charset=utf-8' })
+    const blob = new Blob([mime==='application/json'?text:'\ufeff'+text], { type: mime || 'text/plain;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = filename
@@ -539,7 +543,7 @@
       cells: b => [
         '<span class="name">' + esc(b.dish) + '</span><br><span style="color:var(--muted);font-size:11px">' + esc(b.code) + '</span>',
         '<span class="tag ' + (b.scope === '门店版' ? 'warn' : (b.scope === '半成品' ? 'blue' : '')) + '">' + esc(b.scope) + '</span>',
-        esc(b.version), esc(b.cost), esc(b.rate), esc(b.effective), tag(b.status)
+        esc(b.version), esc(b.cost), esc(costRate(b)), esc(b.effective), tag(b.status)
       ],
       extraRowOps: o => '<button class="btn sm primary" data-act="bom-view" data-code="' + esc(o.code) + '">成本卡</button>'
     },
@@ -558,7 +562,7 @@
       cells: d => [
         '<span class="name">' + esc(d.name) + '</span><br><span style="color:var(--muted);font-size:11px">' + esc(d.code) + '</span>',
         esc(d.cat), esc(d.price), esc(d.cost),
-        d.rate === '—' ? '<span class="tag danger">缺 BOM</span>' : esc(d.rate),
+        !d.hasBom ? '<span class="tag danger">缺 BOM</span>' : esc(costRate(Rules.activeBom(D,d.name,day())||{dish:d.name,cost:d.cost})),
         fmt(d.sales), tag(d.status)
       ]
     },
@@ -773,6 +777,7 @@
 
   function crudCard(key, title, sub, filters, cols, list, numCols, extraActions) {
     const mod = MODULES[key]
+    mod.visible=list
     const rows = list.map(o => mod.cells(o).concat([rowOps(key, o)]))
     const actions = (extraActions || '') +
       '<button class="btn" data-act="export" data-mod="' + key + '">导出</button>' +
@@ -798,7 +803,7 @@
 
   function readDraft() {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY)
+      const raw = drafts.getItem(DRAFT_KEY)
       return raw ? JSON.parse(raw) : null
     } catch (e) { return null }
   }
@@ -806,7 +811,7 @@
   function saveDraft() {
     if (!FORM_CTX) return
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      drafts.setItem(DRAFT_KEY, JSON.stringify({
         key: FORM_CTX.key,
         idx: FORM_CTX.idx,
         values: collectForm(MODULES[FORM_CTX.key])
@@ -815,7 +820,7 @@
   }
 
   function clearDraft() {
-    try { localStorage.removeItem(DRAFT_KEY) } catch (e) {}
+    try { drafts.removeItem(DRAFT_KEY) } catch (e) {}
   }
 
   function formDirty() {
@@ -838,13 +843,17 @@
   function openForm(key, idx) {
     const mod = MODULES[key]
     const rec = Object.assign({}, idx >= 0 ? mod.list()[idx] : {})
+    if(idx>=0&&(rec.posted&&key!=='transfers'||key==='transfers'&&rec.received))return toast('此单已过账，无法编辑')
     const draft = readDraft()
     const fromDraft = !!(draft && draft.key === key && draft.idx === idx)
     if (fromDraft) Object.assign(rec, draft.values)
+    if(idx<0&&mod.fields.some(f=>f.k==='no')&&!rec.no)rec.no=Ledger.id(key.slice(0,3).toUpperCase())
     const body = mod.fields.map(f => {
       const v = rec[f.k] != null ? rec[f.k] : f.type==='date' && ['time','date'].includes(f.k)?day():''
       let input
-      if (f.type === 'select') {
+      if(f.type==='textarea'){
+        input=`<textarea class="input" style="height:130px" rows="5" id="f_${f.k}" placeholder="${esc(f.ph)}">${esc(v)}</textarea>`
+      }else if (f.type === 'select') {
         const opts = typeof f.options === 'function' ? f.options() : f.options
         input = '<select class="input" id="f_' + f.k + '">' +
           opts.map(o => '<option' + (String(v) === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>'
@@ -857,7 +866,7 @@
           '<input class="input" id="f_lat" value="' + esc(rec.lat || '') + '" placeholder="纬度，如 23.135">' +
           '</div>'
       } else {
-        const t = f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text')
+        const t=['number','date','month','time'].includes(f.type)?f.type:'text'
         input = '<input class="input" id="f_' + f.k + '" type="' + t + '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '">'
       }
       const tag = f.type === 'geo' ? 'div' : 'label'
@@ -873,6 +882,8 @@
     mb.oninput = saveDraft
     mb.onchange = saveDraft
     const nameEl = $('#f_' + (mod.fields[0] && mod.fields[0].k))
+    if(key==='transfers'&&rec.sent)for(const el of mb.querySelectorAll('input,select'))el.disabled=el.id!=='f_status'
+    if(key==='stocktakes'&&rec.review)for(const el of mb.querySelectorAll('input,select'))el.disabled=!['f_status','f_counted'].includes(el.id)
     if (nameEl) nameEl.focus({preventScroll:true})
   }
 
@@ -893,6 +904,11 @@
       rec[f.k] = f.type === 'number' && val !== '' ? Number(val) : val
     }
     if(list.some((x,i)=>i!==idx&&((rec.code&&x.code===rec.code)||(rec.no&&x.no===rec.no)||(['stores','suppliers','dishes'].includes(key)&&x.name===rec.name))))return toast('编码、名称或单号已存在')
+    if(mod.fields.some(field=>field.type==='number'&&rec[field.k]!==''&&(!Number.isFinite(rec[field.k])||rec[field.k]<0)))return toast('请核对数字，不能为负数')
+    if(['adjustments','requests','asks'].includes(key)&&!(rec.qty>0))return toast('数量须大于零')
+    if(['payments','journal','invoices'].includes(key)&&!Ledger.validMoney(rec.amount))return toast('金额须大于零且不超过两位小数')
+    const failure=prepareRecord(key,rec,list[idx],idx)
+    if(failure)return toast(failure)
     if(key==='expenses'&&!Ledger.validMoney(rec.amount))return toast('请核对金额')
     if(key==='dishes'&&rec.status==='在售'&&!Ledger.validMoney(rec.price))return toast('在售菜品请填写有效售价')
     if(idx>=0&&['suppliers','dishes'].includes(key)&&rec.name!==list[idx].name){
@@ -905,6 +921,7 @@
       for(const rows of Object.values(D).filter(Array.isArray))for(const x of rows){
         if(x.store===list[idx].name)x.store=rec.name
         if(x.to===list[idx].name)x.to=rec.name
+        if(x.from===list[idx].name)x.from=rec.name
       }
     }
     if(key==='boms'&&!D.dishes.length)return toast('请先新建菜品')
@@ -922,7 +939,11 @@
     const mod = MODULES[key]
     const list = mod.list()
     const o = list[idx]
-    if(key==='stores'&&Object.values(D).filter(Array.isArray).some(rows=>rows.some(x=>x.store===o.name||x.to===o.name)))return toast('该门店已关联单据，请先核对关联记录')
+    if(key==='asks'&&D.quotations.some(q=>q.ask===o.no)||key==='quotations'&&D.asks.some(a=>a.no===o.ask&&a.posted)||key==='payments'&&D.invoices.some(v=>v.ref===o.no))return toast('已有下游单据，不能删除')
+    if(o.posted||o.sent||key==='expenses'&&Rules.locked(D,o.store,o.time)||key==='plans'&&D.orders.some(x=>x.plan===o.no))return toast('已过账或已有下游单据，不能删除')
+    if(key==='members'&&D.wallet.some(x=>x.member===o.phone))return toast('会员已有余额流水，不能删除')
+    if(key==='dishes'&&(D.boms.some(x=>x.dish===o.name)||D.sales.some(s=>s.lines.some(x=>x.code===o.code))))return toast('菜品已使用，请改为停售')
+    if(key==='stores'&&Object.values(D).filter(Array.isArray).some(rows=>rows.some(x=>x.store===o.name||x.to===o.name||x.from===o.name)))return toast('该门店已关联单据，请先核对关联记录')
     if(key==='suppliers'&&D.orders.some(x=>x.supplier===o.name))return toast('已有采购单，请改为暂停合作')
     const label = o.dish || o.name || o.title || o.no || o.code || mod.name
     if (!window.confirm('确定删除「' + label + '」？')) return
@@ -934,6 +955,7 @@
 
   function setStatus(key, idx, status, note) {
     const o = MODULES[key].list()[idx]
+    if(key==='expenses'&&Rules.locked(D,o.store,o.time))return toast('该月已结账')
     o.status = status
     persist()
     render()
@@ -943,15 +965,20 @@
   function setListStatus(listName, idx, status, note) {
     const list = D[listName]
     if (!list || !list[idx]) return
-    if(listName==='vouchers')list[idx].time=day()
+    if(listName==='vouchers'){
+      const v=list[idx]
+      if(status==='待结账'&&!confirm('确认反结账并允许修改该月账目？'))return
+      v.count=voucherCount(v.store,v.period)
+      v.time=day()
+    }
     list[idx].status = status
     persist()
     render()
     toast(note || ('已更新为：' + status))
   }
 
-  function exportTable(name) {
-    const tb = document.querySelector('#view table')
+  function exportTable(name,button) {
+    const tb = button?.closest('.card')?.querySelector('table')||document.querySelector('#view table')
     if (!tb) { toast('当前页面没有表格'); return }
     const rows = Array.prototype.map.call(tb.querySelectorAll('tr'), function (tr) {
       return Array.prototype.map.call(tr.querySelectorAll('th,td'), function (c) {
@@ -976,7 +1003,8 @@
     showRecord('采购订单 · ' + o.no, [
       ['门店', o.store], ['供应商', o.supplier], ['状态', o.status],
       ['品项', o.item?o.item+' × '+o.qty+o.unit:o.items+' 项'], ['金额', o.amount + ' 元'],
-      ['提交时间', o.time], ['是否推 ERP', o.erp ? '已推送' : '未推送']
+      ['实收', o.receivedQty??'—'], ['验收说明',o.quality?o.quality+' · '+o.reason:'—'], ['应付', (o.payable??o.amount)+' 元'],
+      ['说明',o.reason||'—'],['订货方案',D.schemes.find(s=>s.no===o.scheme)?.name||'—'],['提交时间', o.time], ['是否推 ERP', o.erp ? '已推送' : '未推送']
     ])
   }
 
@@ -1047,6 +1075,8 @@
         D.vouchers.push({ period: period, store: st.name, count: Ledger.daily(D).filter(x=>x.store===st.name&&x.date.startsWith(period)).length+D.expenses.filter(x=>x.store===st.name&&x.status==='已通过'&&x.time.startsWith(period)).length, status: '待结账', time: '—' })
         n++
       }
+      const voucher=D.vouchers.find(x=>x.store===st.name&&x.period===period)
+      if(voucher.status==='待结账')voucher.count=voucherCount(st.name,period)
     })
     persist(); render()
     toast(n ? '已生成 ' + period + ' 凭证 ' + n + ' 家门店' : period + ' 凭证已存在')
@@ -1070,7 +1100,7 @@
     D.stores.forEach(function (st, i) {
       const has = D.stocktakes.filter(function (x) { return x.store === st.name && x.status === '待审核' })[0]
       if (!has) {
-        D.stocktakes.push({ no: 'ST' + todayStr(0).replace(/-/g, '') + (50 + i), store: st.name,
+        D.stocktakes.push({ no: Ledger.id('ST'), store: st.name,
           wh: '原料仓', type: '月度全盘', diff: '0.00', status: '待审核' })
         n++
       }
@@ -1086,7 +1116,7 @@
     sups.forEach(function (sp) {
       const has = D.recons.filter(function (r) { return r.supplier === sp.name && r.period === period })[0]
       if (!has) {
-        D.recons.push({ supplier: sp.name, period: period, payable: money(sum(D.orders.filter(o=>o.supplier===sp.name&&o.status==='已完成'&&o.received?.startsWith(period)),'amount')), diff: '0.00', status: '待确认', date: todayStr(0) })
+        D.recons.push({ supplier: sp.name, period: period, payable: money(sum(D.orders.filter(o=>o.supplier===sp.name&&o.status==='已完成'&&o.received?.startsWith(period)).map(o=>({...o,amount:o.payable??o.amount})),'amount')), diff: '0.00', status: '待确认', date: todayStr(0) })
         n++
       }
     })
@@ -1095,7 +1125,7 @@
   }
 
   function bomDiagnose() {
-    const missing = D.dishes.filter(function (d) { return !d.hasBom })
+    const missing = D.dishes.filter(d=>!D.boms.some(b=>b.dish===d.name))
     const rows = D.boms.map(function (b) {
       return '<div class="kv"><span class="k">' + esc(b.dish) + '</span><span class="v">' + esc(b.version) + ' · ' + esc(b.status) + '</span></div>'
     }).join('')
@@ -1113,7 +1143,7 @@
     let n = 0
     D.dishes.forEach(function (d, i) {
       if (d.hasBom) return
-      D.boms.push({ code: 'B' + String(900 + i), dish: d.name, scope: '集团版', version: 'v1',
+      D.boms.push({ code: Ledger.id('B'), dish: d.name, scope: '集团版', version: 'v1',
         cost: d.cost || '0.00', rate: d.rate || '—', effective: todayStr(0), status: '待审批' })
       d.hasBom = true
       n++
@@ -1125,7 +1155,7 @@
   function bomImport() {
     openModal('批量建成本卡',
       '<div style="color:var(--ink2);font-size:13px;line-height:1.9">' +
-      '演示环境不上传文件。可以先用这里的一键生成：为所有缺成本卡的菜品创建草稿卡（v1，待审批），' +
+      '为所有缺成本卡的菜品创建草稿卡（v1，待审批），' +
       '生成后可在「BOM 成本卡」里逐条编辑成本。</div>',
       '<button class="btn" data-act="close-modal">取消</button>' +
       '<button class="btn primary" data-act="bom-autocreate">一键生成草稿卡</button>')
@@ -1135,7 +1165,7 @@
     const mod = MODULES[key]
     const keys = mod.fields.map(f => f.k)
     const head = mod.fields.map(f => f.label)
-    const rows = mod.list().map(o => keys.map(k => {
+    const rows = (mod.visible||mod.list()).map(o => keys.map(k => {
       const v = o[k] == null ? '' : String(o[k])
       return '"' + v.replace(/"/g, '""') + '"'
     }).join(','))
@@ -1356,18 +1386,22 @@
         <label>用餐方式<select id="service" class="select">${options(['堂食','外卖','自提'],state.service)}</select></label>
         <label>来客数<input id="guests" class="input" type="number" min="1" value="${esc(state.guests??1)}"></label>
         <label>已收款方式<select id="pay" class="select">${Object.entries(payNames).map(([k,v])=>`<option value="${k}" ${k===state.pay?'selected':''}>${v}</option>`).join('')}</select></label>
-        ${ctl('确认记账　¥'+money(sum(items,'amount')),'checkout','primary')}
+        ${ops.pos(st,items)}
+        ${ctl('确认记账　¥'+money(ops.due(items)),'checkout','primary')}
         <small>仅登记已收款项，不发起支付。当天已填日报时以日报为准。</small></div>`)}</div>
-      ${card('收银流水',esc(st),exportBtn('收银流水'),table(['单号','时间','渠道','品项','收款方式','实收（元）','状态','操作'],receipts.map(x=>[esc(x.no),esc(x.date+' '+x.time),esc(x.service),x.lines.map(l=>esc(l.name)+' × '+l.qty).join('<br>'),payNames[x.pay],money(x.amount),tag(x.status),x.status==='已退款'?'—':`<button class="btn sm negative" data-refund="${esc(x.no)}">登记退款</button>`]),[5]))}`
+      ${card('收银流水',esc(st),exportBtn('收银流水')+'<button class="btn" data-act="op-batch" data-key="sales">导入小票</button>',table(['单号','时间','渠道','品项','收款方式','实收（元）','状态','操作'],receipts.map(x=>[esc(x.no),esc(x.date+' '+x.time),esc(x.service),x.lines.map(l=>esc(l.name)+' × '+l.qty).join('<br>'),payNames[x.pay],money(x.amount),tag(x.status),x.status==='已退款'?'—':`<button class="btn sm negative" data-refund="${esc(x.no)}">登记退款</button>`]),[5]))}`
   }
   function checkout(){
+    if(Rules.locked(D,wbCurrentStore().name,day()))return toast('该月已结账')
     const lines=cart(),guests=Number($('#guests').value)
     if(!lines.length||lines.some(x=>x.status!=='在售'||!x.amount))return toast('请选择在售菜品')
     if(!Number.isInteger(guests)||guests<1)return toast('请核对来客数')
     const amount=sum(lines,'amount'),store=wbCurrentStore().name
-    D.sales.unshift({no:Ledger.id('XS'),date:day(),time:new Date().toLocaleTimeString('zh-CN'),store,guests,lines,amount,
-      pay:$('#pay').value,service:$('#service').value,status:'已收款'})
-    persist();basket.clear();state.guests=1;render();toast('已登记 ¥'+money(amount))
+    const sale={no:Ledger.id('XS'),date:day(),time:new Date().toLocaleTimeString('zh-CN'),store,guests,lines,amount,
+      pay:$('#pay').value,service:$('#service').value,status:'已收款'}
+    if(!ops.postSale(sale))return
+    D.sales.unshift(sale)
+    persist();basket.clear();state.guests=1;render();toast('已登记 ¥'+money(sale.amount))
   }
   function exportBtn(title){
     return `<button class="btn" data-act="export-table" data-name="${title}">${icon('Download',15)} 导出</button>`
@@ -1399,7 +1433,7 @@
     const type=$('#moveType').value, qty=+$('#moveQty').value
     if(!material||!unit||!(qty>0)||Number(safe)<0)return toast('请核对物料、单位和数量')
     const same=x=>x.store===store&&x.material===material&&x.unit===unit
-    if(type!=='手工入库'&&qty>(Ledger.stock(D).find(same)?.stock||0))return toast('结存不足，不能出库')
+    if(type!=='手工入库'&&!Rules.flag(D,'negativeStock')&&qty>(Ledger.stock(D).find(same)?.stock||0))return toast('结存不足，不能出库')
     if(safe!==''){
       let x=D.inventory.find(same)
       if(!x)D.inventory.push(x={store,material,unit,stock:0,inbound:0,outbound:0,begin:0})
@@ -1437,7 +1471,7 @@
       `<button class="btn sm" data-act="detail-revenue" data-idx="${i}">查看</button> ${pending(r)?`<button class="btn sm primary" data-act="status-list" data-list="revenueDays" data-idx="${i}" data-status="已复核" data-next="已复核">复核</button>`:''}`])
     return kpiRow([{label:'今日已报实收',value:money(sum(today,'net')),unit:'元'},{label:'今日来客数',value:sum(today,'guests'),unit:'人'},
       {label:'待复核日报',value:D.revenueDays.filter(pending).length,unit:'条'},{label:'支付差异',value:D.revenueDays.filter(r=>num(r.diff)).length,unit:'条'}])+
-      card('营收日报','单位为人民币元',exportBtn('营收日报')+jump('填报日报','workbench','primary'),table(['日期','门店','折前收入','来客数','实收','支付差异','状态','操作'],rows,[2,3,4,5]))
+      card('营收日报','单位为人民币元',exportBtn('营收日报')+'<button class="btn" data-act="op-sample">下载模板</button><button class="btn" data-act="op-import">导入 Excel / CSV</button>'+jump('填报日报','workbench','primary'),table(['日期','门店','折前收入','来客数','实收','支付差异','状态','操作'],rows,[2,3,4,5]))
   }
 
   function todayStr(offset) {
@@ -1589,7 +1623,7 @@
       for(const line of x.lines)qty.set(line.code,(qty.get(line.code)||0)+line.qty)
     return card('菜品毛利','按当前菜单与成本估算，销量来自本月收银流水',exportBtn('菜品毛利'),
       table(['菜品','售价（元）','成本（元）','单份毛利（元）','毛利率','收银销量','毛利贡献（元）'],D.dishes.map(x=>{
-        const bom=D.boms.find(b=>b.dish===x.name&&b.status==='生效'&&(!b.effective||b.effective<=day()))
+        const bom=Rules.activeBom(D,x.name,day())
         const cost=bom?.cost??x.cost,price=num(x.price),q=qty.get(x.code)||0
         const complete=cost!=null&&cost!==''&&Number.isFinite(Number(cost)),gross=price-num(cost)
         return [esc(x.name),money(price),complete?money(cost):'—',complete?money(gross):'—',complete&&price?(100*gross/price).toFixed(1)+'%':'—',q,complete?money(gross*q):'—']
@@ -1606,19 +1640,22 @@
       card('报表中心','进入对应报表可查看明细并导出 CSV','','<div class="menuitems">'+links.map(id=>jump(TITLES[id],id)).join('')+'</div>')
   }
   function pageDispatch(){
-    const approved=D.plans.filter(p=>p.status==='已审核'&&!D.orders.some(o=>o.plan===p.no))
+    const approved=D.plans.filter(p=>p.status==='已审核'&&Rules.planBalance(D,p).items>0).map(p=>{
+      const rest=Rules.planBalance(D,p)
+      return {...p,items:rest.items,amount:money(rest.cents/100)}
+    })
     const queue=approved.map(p=>[esc(p.no),esc(p.store),esc(p.items),esc(p.amount),`<button class="btn primary sm" data-act="dispatch" data-no="${esc(p.no)}">分派</button>`])
     const board=D.dispatchBoard.map((x,i)=>[esc(x.store),esc(x.material),esc(x.qty),esc(x.supplier),tag(x.status),
       x.status==='未分派'?`<button class="btn sm" data-act="dispatch" data-no="line-${i}">分派</button>`:esc(x.order||'—')])
-    return card('已审核计划','分派后生成采购订单',jump('采购计划','plans'),table(['计划单号','门店','品项数','金额（元）','操作'],queue))+
+    return card('已审核计划','分派后生成采购订单',jump('采购计划','plans'),table(['计划单号','门店','剩余品项','剩余金额（元）','操作'],queue))+
       card('物料分派','历史待分派明细','',table(['门店','品项','数量','供应商','状态','采购单'],board))
   }
   function dispatchModal(no){
     const plan=D.plans.find(x=>x.no===no),line=no.startsWith('line-')?D.dispatchBoard[+no.slice(5)]:null
-    const extra=plan||line?`<div class="form-grid"><label class="field">品项<input id="dItem" class="input" value="${esc(line?.material||'')}"></label>
-    <label class="field">数量<input id="dQty" class="input" type="number" value="${parseFloat(line?.qty)||plan?.items||1}"></label><label class="field">单位<input class="input" id="dUnit" value="${esc(line?.qty?.replace(/^[\d. ]+/,'')||'份')}"></label>
-    <label class="field">总金额（元）<input class="input" id="dAmount" value="${esc(plan?.amount||'')}"></label></div>`:''
-    openModal('分派采购 · '+no,extra+`<label class="field">供应商<select class="select" id="dispatchSup">${options(D.suppliers.map(x=>x.name),line?.supplier)}</select></label>`,
+    const extra=plan||line?`<div class="form-grid"><label class="field">品项<input id="dItem" class="input" value="${esc(line?.material||plan?.item||'')}"></label>
+    <label class="field">数量<input id="dQty" class="input" type="number" value="${parseFloat(line?.qty)||plan?.qty||1}"></label><label class="field">单位<input class="input" id="dUnit" value="${esc(line?.qty?.replace(/^[\d. ]+/,'')||plan?.unit||'份')}"></label>
+    <label class="field">总金额（元）<input class="input" id="dAmount" value="${plan&&Rules.planBalance(D,plan).items===1?(Rules.planBalance(D,plan).cents/100).toFixed(2):''}"></label></div>`:''
+    openModal('分派采购 · '+no,extra+(plan||line?schemeField('dispatchScheme',(plan||line).store):'')+`<label class="field">供应商<select class="select" id="dispatchSup">${options(D.suppliers.map(x=>x.name),line?.supplier)}</select></label>`,
     ctl('取消','close-modal')+`<button class="btn primary" data-act="confirm-dispatch" data-no="${esc(no)}">确认分派</button>`)
   }
   function assign(no){
@@ -1626,12 +1663,20 @@
     if(!supplier)return toast('请先建立供应商')
     if($('#dItem')){
       const plan=D.plans.find(x=>x.no===no),line=no.startsWith('line-')?D.dispatchBoard[+no.slice(5)]:null
-      const error=Ledger.order(D,(plan||line).store,supplier,$('#dItem').value,$('#dQty').value,$('#dUnit').value,$('#dAmount').value)
+      if(plan){
+        const rest=Rules.planBalance(D,plan),cost=cents($('#dAmount').value)
+        if(rest.items<=0||cost>rest.cents||(rest.items===1?cost!==rest.cents:cost>=rest.cents))return toast('请按剩余 '+rest.items+' 项、'+money(rest.cents/100)+' 元分派，末项应结清余额')
+      }
+      const error=Ledger.order(D,(plan||line).store,supplier,$('#dItem').value,$('#dQty').value,$('#dUnit').value,$('#dAmount').value,$('#dispatchScheme').value)
       if(error)return toast(error)
       if(line)Object.assign(line,{status:'已分派',supplier,order:D.orders[0].no})
       else D.orders[0].plan=no
-    }else Object.assign(D.orders.find(x=>x.no===no),{status:'待接单',supplier})
-    persist();closeModal();render();toast('已分派，等待供应商接单')
+    }else {
+      const o=D.orders.find(x=>x.no===no)
+      if(!o||o.status!=='待审核')return
+      Object.assign(o,{status:Rules.flag(D,'poApprove')&&num(o.amount)>Rules.threshold(D)?'待区域审批':'待接单',supplier})
+    }
+    persist();closeModal();render();toast('已分派，请在采购订单中跟进')
   }
 
   function pageProducts() {
@@ -1651,7 +1696,7 @@
       '<input type="checkbox" id="onlyNoBom" data-act="filter-nobom" ' + (state.onlyNoBom ? 'checked' : '') + '> 只看缺 BOM</label>'
     return crudCard('dishes', '菜品档案', D.dishes.length + ' 个菜品 · ' + D.dishes.filter(d => !d.hasBom).length + ' 个缺成本卡',
       filters, ['菜品', '分类', '售价', '成本', '成本率', '月销量', '状态'], list, [2, 3, 4, 5],
-      '<button class="btn" data-act="bom-import">批量建成本卡</button>')
+      '<button class="btn" data-act="op-batch" data-key="boms">导入配方</button><button class="btn" data-act="bom-import">批量建成本卡</button>')
   }
 
   function pageBoms() {
@@ -1660,7 +1705,7 @@
     return crudCard('boms', 'BOM 成本卡',
       D.boms.length + ' 张成本卡' + (pending ? ' · ' + pending + ' 张待审批' : '') + (noBom ? ' · ' + noBom + ' 个菜品缺卡' : ''),
       null, ['菜品', '范围', '版本', '成本', '成本率', '生效日', '状态'], D.boms, [3, 4],
-      '<button class="btn" data-act="bom-diagnose">成本卡诊断</button>')
+      '<button class="btn" data-act="op-batch" data-key="boms">导入配方</button><button class="btn" data-act="bom-diagnose">成本卡诊断</button>')
   }
 
   function pagePlans() {
@@ -1670,7 +1715,7 @@
   }
 
   function pagePurchase() {
-    const tabs = ['全部', '待审核','复核中','待接单','待发货','已发货','待收货','已完成']
+    const tabs = ['全部', '待审核','复核中','待接单','待发货','已发货','待收货','已完成','待区域审批','待总监审批','已驳回','已拒单','已取消']
     let list = D.orders.slice()
     if (state.orderStatus !== '全部') list = list.filter(o => o.status === state.orderStatus)
     const tabHtml = tabs.map(t => {
@@ -1679,13 +1724,13 @@
         t + ' ' + count + '</button>'
     }).join(' ')
     const rows = list.map(o => [
-      '<span class="strong">' + o.no + '</span>', esc(o.store), esc(o.supplier), esc(o.item?o.item+' × '+o.qty+o.unit:o.items),
+      '<span class="strong">' + esc(o.no) + '</span>', esc(o.store), esc(o.supplier), esc(o.item?o.item+' × '+o.qty+o.unit:o.items),
       '<span class="strong">' + o.amount + '</span>', tag(o.status),
       o.erp ? '<span class="tag ok">已推 ERP</span>' : '<span style="color:var(--muted)">—</span>',
       '<span style="color:var(--muted)">' + o.time + '</span>',
-      o.status === '待审核'
+      orderActions(o)|| (o.status === '待审核'
         ? '<button class="btn sm primary" data-act="dispatch" data-no="' + o.no + '">分派</button>'
-        : '<button class="btn sm" data-act="detail-order" data-idx="' + D.orders.indexOf(o) + '">查看</button>'
+        : '<button class="btn sm" data-act="detail-order" data-idx="' + D.orders.indexOf(o) + '">查看</button>')
     ])
     return card('采购订单', '全部门店',
       '<button class="btn" data-act="export-table" data-name="采购订单">导出订单</button>',
@@ -1700,12 +1745,12 @@
 
   function pageRecons() {
     const rows = D.recons.map((r, i) => [
-      '<span class="name">' + r.supplier + '</span>', r.period,
+      '<span class="name">' + esc(r.supplier) + '</span>', esc(r.period),
       '<span class="strong">' + r.payable + '</span>',
       r.diff === '0.00' ? '<span style="color:var(--muted)">0.00</span>' : '<span style="color:#bb2d22">' + r.diff + '</span>',
       tag(r.status), r.date,
       r.status === '待确认'
-        ? '<button class="btn sm primary" data-act="status-list" data-list="recons" data-idx="' + i + '" data-status="已确认" data-next="已确认 ' + r.supplier + ' 的对账单">确认</button>'
+        ? '<button class="btn sm primary" data-act="status-list" data-list="recons" data-idx="' + i + '" data-status="已确认" data-next="已确认 ' + esc(r.supplier) + ' 的对账单">确认</button>'
         : '<button class="btn sm" data-act="detail-recon" data-idx="' + i + '">明细</button>'
     ])
     return tablePage('采购对账', '本月已签收采购单 · 按发起时金额核对',
@@ -1744,7 +1789,7 @@
       v.period, v.store, v.count, tag(v.status), v.time,
       v.status === '待结账'
         ? '<button class="btn sm primary" data-act="status-list" data-list="vouchers" data-idx="' + D.vouchers.indexOf(v) + '" data-status="已结账" data-next="已结账：' + v.store + '">结账</button>'
-        : jump('查看收支','finance','sm')
+        : jump('查看收支','finance','sm')+(AUTH.role==='HQ_ADMIN'||AUTH.role==='FINANCE'?`<button class="btn sm negative" data-act="status-list" data-list="vouchers" data-idx="${D.vouchers.indexOf(v)}" data-status="待结账" data-next="已反结账">反结账</button>`:'')
     ])
     return tablePage('凭证月结', '按已登记营收日数及已批费用笔数生成汇总，仅供核对',
       '<button class="btn primary" data-act="gen-vouchers">生成凭证</button>',
@@ -1786,12 +1831,15 @@
 
   /* ================= 数据 ================= */
   function pageSettings(){
+    if(window.PRIVATE)return card('独立工作区','登录账号 '+esc(PRIVATE.login),ctl('备份当前数据','backup','primary')+ctl('立即同步','sync-now'),'')+parameterPanel()
     return card('数据空间',Space.sample?'本机保存':'共享测试，请勿录入敏感资料',ctl('备份当前数据','backup','primary'),`
      <div class="card-b"><p>共享测试使用原有云数据库，独立演示和空白工作区均只保存在当前浏览器。</p>
       <p><a class="btn" href="?demo=1">独立演示</a> <a class="btn" href="?demo=1&blank=1">空白工作区</a> <a class="btn" href="?cloud=1">共享测试</a>
       ${Space.sample?ctl('清空当前本机空间','reset-demo'):ctl('立即同步','sync-now')}</p>
       ${localStorage.getItem('duoduo-demo-v3')?ctl('下载旧版浏览器备份','old-backup'):''}
-     </div>`)+card('业务参数','保存偏好，部分规则仍需人工执行','', '<div class="card-b">'+D.params.map(p=>`<div class="kv"><span>${esc(p.label)}</span><button class="switch ${p.on?'on':''}" aria-label="${esc(p.label)}" data-act="toggle" data-key="${esc(p.key)}"></button></div>`).join('')+'</div>')
+     </div>`)+parameterPanel()
+  }
+  function parameterPanel(){return card('业务参数','保存偏好，部分规则仍需人工执行','', '<div class="card-b">'+D.params.map(p=>`<div class="kv"><span>${esc(p.label)}</span>${p.key==='autoErp'?'<small>待配置</small>':p.key==='revenueManual'?'<small>提交后复核</small>':`<button class="switch ${p.on?'on':''}" aria-label="${esc(p.label)}" data-act="toggle" data-key="${esc(p.key)}"></button>`}</div>`).join('')+'</div>')
   }
 
   function pageRoles() {
@@ -1805,7 +1853,7 @@
       '<button class="btn primary" data-act="new" data-mod="roles">新增角色</button>',
       table(['角色', '人数', '数据范围', '权限', '操作'], rows, [1])) +
       '<div class="card"><div class="card-h"><h3>权限说明</h3></div><div class="card-b" style="color:var(--ink2);line-height:1.9">' +
-      '此页维护角色档案。试用版按内置岗位展示菜单，尚未启用独立账号及数据权限。' +
+      (window.PRIVATE?'独立工作区按服务端账号的岗位和范围授权，本页仅管理岗位说明。':'此页维护角色档案。试用版仅切换菜单，未启用独立账号及数据权限。') +
       '</div></div>'
   }
 
@@ -1813,13 +1861,13 @@
     return crudCard('approvals', '审批流', '按单据类型配置条件与审批人',
       null, ['流程', '适用单据', '触发条件', '审批人', '状态'], D.approvals) +
       '<div class="card"><div class="card-b" style="color:var(--muted);font-size:12px;line-height:1.8">' +
-      '条件支持金额、差异率、品类、门店类型；审批人支持指定人、角色、上级三种方式。</div></div>'
+      '采购订单按启用的金额条件执行，审批人含总监时需总部终审。其他流程按业务模块内置步骤执行。</div></div>'
   }
 
   function pageLogs() {
     const rows = D.logs.map(l => [
-      '<span style="color:var(--muted)">' + l.time + '</span>', '<span class="name">' + l.who + '</span>',
-      esc(l.action), esc(l.target), '<span style="color:var(--muted)">' + l.ip + '</span>'
+      '<span style="color:var(--muted)">' + esc(l.time) + '</span>', '<span class="name">' + esc(l.who) + '</span>',
+      esc(l.action), esc(l.target), '<span style="color:var(--muted)">' + esc(l.ip) + '</span>'
     ])
     return tablePage('操作日志', '本空间操作记录',
       '<button class="btn" data-act="export-table" data-name="操作日志">导出</button>',
@@ -1842,6 +1890,7 @@
   }
 
   async function switchRole(phone) {
+    if(window.PRIVATE)return
     const acc = ACCOUNTS.find(a => a.phone === phone)
     toast('正在切换角色…')
 
@@ -1884,7 +1933,7 @@
     settings: pageSettings, roles: pageRoles, approvals: pageApprovals, logs: pageLogs
   }
 
-  const quick={dashboard:'LayoutDashboard',pos:'ShoppingCart',workbench:'Store',revenue:'ReceiptText',purchase:'Truck',inventory:'Boxes'}
+  const quick={dashboard:'LayoutDashboard',inbox:'ClipboardList',pos:'ShoppingCart',workbench:'Store',revenue:'ReceiptText',purchase:'Truck',inventory:'Boxes'}
   const navIcons=['','Building2','Package','Wallet','Users','BookOpen','Heart','ChartNoAxesCombined','Settings']
   function renderNav(){
     const link=id=>`<button class="nav-item ${state.page===id?'active':''}" ${state.page===id?'aria-current="page"':''} data-act="go" data-page="${id}">${icon(quick[id]||'CornerDownRight',quick[id]?18:14)}${TITLES[id]}</button>`
@@ -1900,7 +1949,7 @@
     $('.brand .name').textContent=D.org.name||'多多餐饮'
     $('.side-foot').innerHTML=icon('Building2')+`<div>${esc(D.org.region||'总部')} · ${D.stores.length} 家门店<small>多多餐饮管理系统</small></div>`
     $('#crumb').innerHTML=state.page==='dashboard'?'':`<h1>${esc(TITLES[state.page])}</h1><small>${esc(SUBTITLES[state.page]||'')}</small>`
-    $('#view').innerHTML=can(PAGE_PERMS[state.page])?PAGES[state.page]():'当前岗位没有此模块的权限'
+    $('#view').innerHTML=can(PAGE_PERMS[state.page])?PAGES[state.page]()+ops.extra(state.page):'当前岗位没有此模块的权限'
   }
   document.addEventListener('click',e=>{
     const choice=e.target.closest('[data-chart]')
@@ -1914,7 +1963,9 @@
     if(!el)return
     if(el.dataset.refund){
       const sale=D.sales.find(x=>x.no===el.dataset.refund)
+      if(sale&&Rules.locked(D,sale.store,sale.date))return toast('该月已结账')
       if(!sale||!confirm('确认已在外部完成退款 ¥'+money(sale.amount)+'？登记后不再计入收银汇总，已填日报需单独核对。'))return
+      ops.reverse(sale)
       sale.status='已退款'
       persist()
     }else{
@@ -1934,7 +1985,9 @@
     }
     if(id==='days'){state.days=Number(value);render()}
     if(id==='wbStore'||id==='posStore'){state.wbStore=value;basket.clear();render()}
-    if(['guests','pay','service'].includes(id))state[id]=value
+    if(['guests','pay','service','posMember','posCoupon'].includes(id))state[id]=value
+    if(id==='posMember'){state.posCoupon='';render()}
+    if(id==='posCoupon')render()
   })
   document.addEventListener('keydown',e=>{
     if(command.open||!$('#login').hidden)return
@@ -2014,53 +2067,21 @@
       '<button class="btn" data-act="close-drawer">关闭</button><button class="btn primary" data-act="enter-store" data-name="'+esc(s.name)+'">进入门店</button>')
   }
 
-  function dishDrawer(code) {
-    const d = D.dishes.find(x => x.code === code)
-    if (!d) return
-    if (!d.hasBom) {
-      openDrawer(d.name + ' · ' + d.code,
-        '<div class="empty">该菜品还没有成本卡，无法计算毛利。</div>' +
-        '<div class="kv"><span class="k">售价</span><span class="v">' + d.price + ' 元</span></div>' +
-        '<div class="kv"><span class="k">月销量</span><span class="v">' + fmt(d.sales) + ' 份</span></div>',
-        '<button class="btn" data-act="close-drawer">关闭</button>' +
-        '<button class="btn primary" data-act="copy-bom" data-code="' + esc(code) + '">创建成本卡</button>')
-      return
-    }
-    const b = D.bom
-    const rows = b.lines.map(l => [l.material, l.qty, l.netRate, l.gross, l.price, '<span class="strong">' + l.amount + '</span>'])
-    openDrawer(b.dish + ' · 成本卡',
-      '<div class="filters" style="margin-bottom:14px">' +
-      '<span class="tag blue">' + b.version + '</span><span class="tag">' + b.scope + '</span>' +
-      '<div class="grow"></div><span style="color:var(--muted);font-size:12px">售价 ' + b.price + ' 元</span></div>' +
-      '<div style="border:1px solid #e6e9ee;border-radius:8px;overflow:hidden">' +
-      table(['物料', '净用量', '净料率', '毛用量', '单价', '金额'], rows, [1, 2, 3, 4, 5]) + '</div>' +
-      '<div class="kv" style="margin-top:12px;font-size:13px"><span class="k">合计成本</span>' +
-      '<span class="v">' + b.total + ' 元 · 成本率 ' + b.rate + '</span></div>' +
-      '<div style="color:var(--muted);font-size:12px;line-height:1.8;margin-top:10px">' +
-      '毛用量 = 净用量 ÷ 净料率；成本 = 毛用量 × 期间均价。成本卡有版本与生效期，修改只影响生效日之后的理论耗用。</div>',
-      '<button class="btn" data-act="close-drawer">关闭</button>' +
-      '<button class="btn primary" data-act="copy-bom" data-code="' + esc(code) + '">另存新版本</button>')
+  function dishDrawer(code){
+    const dish=D.dishes.find(d=>d.code===code)
+    if(!dish)return
+    const card=Rules.activeBom(D,dish.name,day())||D.boms.find(x=>x.dish===dish.name)
+    if(card)return bomView(card.code)
+    openDrawer(dish.name,'<div class="empty">尚未建成本卡</div>',`<button class="btn primary" data-act="copy-bom" data-code="${esc(code)}">创建成本卡</button>`)
   }
-
-  function bomView(code) {
-    const b = D.boms.find(x => x.code === code)
-    if (!b) return
-    const d = D.dishes.find(x => x.name === b.dish)
-    if (d && d.hasBom && D.bom && D.bom.code !== code) {
-      // 只有示例成本卡有完整配方；其它卡片给出结构说明
-    }
-    if (d && d.hasBom && (D.bom.dish===d.name&&D.bom.lines?.length)) { dishDrawer(d.code); return }
-    openDrawer(b.dish + ' · ' + b.code,
-      '<div class="section-title">成本卡</div>' +
-      '<div class="kv"><span class="k">范围</span><span class="v">' + esc(b.scope) + '</span></div>' +
-      '<div class="kv"><span class="k">版本</span><span class="v">' + esc(b.version) + '</span></div>' +
-      '<div class="kv"><span class="k">成本</span><span class="v">' + esc(b.cost) + ' 元 · 成本率 ' + esc(b.rate) + '</span></div>' +
-      '<div class="kv"><span class="k">生效日</span><span class="v">' + esc(b.effective) + '</span></div>' +
-      '<div class="kv"><span class="k">状态</span><span class="v">' + esc(b.status) + '</span></div>' +
-      '<div class="section-title">配方明细</div>' +
-      '<div class="empty">当前成本卡仅登记汇总成本。</div>',
-      '<button class="btn" data-act="close-drawer">关闭</button>' +
-      '<button class="btn primary" data-act="edit" data-mod="boms" data-idx="' + D.boms.indexOf(b) + '">编辑</button>')
+  function bomView(code){
+    const b=D.boms.find(x=>x.code===code)
+    if(!b)return
+    const dish=D.dishes.find(x=>x.name===b.dish)
+    const lines=(b.recipe||[]).map(x=>[esc(x.material),x.qty+' '+esc(x.unit),x.rate+'%',x.gross,x.price,money(x.amount)])
+    openDrawer(b.dish+' · '+code, [['版本',b.version],['范围',b.store||b.scope],['生效日期',b.effective],['状态',b.status],['成本（元）',b.cost],['成本率',costRate(b)]].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${esc(v??'—')}</b></div>`).join('')+
+      (lines.length?table(['物料','净用量','净料率','毛用量','进价','金额'],lines,[1,2,3,4,5]):'<div class="empty">仅登记汇总成本，可编辑添加配方。</div>'),
+      `<button class="btn" data-act="edit" data-mod="boms" data-idx="${D.boms.indexOf(b)}">编辑</button>`+(dish?`<button class="btn primary" data-act="copy-bom" data-source="${esc(code)}" data-code="${esc(dish.code)}">另存新版本</button>`:''))
   }
 
   /* ---------------- 事件 ---------------- */
@@ -2069,6 +2090,7 @@
     if (!el) return
     const act = el.dataset.act
 
+    if(ops.handle(act,el))return
     if (act === 'go') {
       if(el.dataset.page==='purchase')state.orderStatus='全部'
       if(el.dataset.page==='inventory')state.invStore=''
@@ -2082,7 +2104,10 @@
       $('#f_code').value=Ledger.id('B')
       $('#f_dish').value=dish.name
       $('#f_status').value='待审批'
-      $('#f_cost').value=dish.cost
+      const src=D.boms.find(x=>x.code===el.dataset.source)
+      $('#f_cost').value=src?.cost??dish.cost
+      $('#f_recipeText').value=src?.recipeText||''
+      $('#f_version').value='v'+(1+D.boms.filter(x=>x.dish===dish.name).length)
       return
     }
     if (act === 'new') { openForm(el.dataset.mod, -1); return }
@@ -2101,7 +2126,7 @@
     if(act==='open-brand')return startOnboarding()
     if (act === 'save-brand') { saveBrand(); return }
 
-    if (act === 'export-table') { exportTable(el.dataset.name); return }
+    if (act === 'export-table') { exportTable(el.dataset.name,el); return }
     if (act === 'detail-order') { detailOrder(Number(el.dataset.idx)); return }
     if (act === 'detail-revenue') { detailRevenue(Number(el.dataset.idx)); return }
     if (act === 'detail-inspection') { detailInspection(Number(el.dataset.idx)); return }
@@ -2284,6 +2309,7 @@
     const sups = D.suppliers.length ? D.suppliers.map(function (x) { return x.name }) : ['中央厨房']
     openModal('门店订货 · ' + st.name,
       '<div class="form-grid">' +
+      schemeField('woScheme',st.name)+
       '<label class="field"><span>品项</span><input class="input" id="wo_item" placeholder="例如：腊味瓦煲饭原料"></label>' +
       '<label class="field"><span>供应商</span><select class="input" id="wo_sup">' +
       sups.map(function (x) { return '<option>' + esc(x) + '</option>' }).join('') + '</select></label>' +
@@ -2298,9 +2324,9 @@
     const st = wbCurrentStore()
     const item = $('#wo_item').value.trim()
     if (!item) { toast('请填写品项'); return }
-    const err=Ledger.order(D,st.name,$('#wo_sup').value,item,$('#wo_qty').value,$('#wo_unit').value,$('#wo_amt').value)
+    const err=Ledger.order(D,st.name,$('#wo_sup').value,item,$('#wo_qty').value,$('#wo_unit').value,$('#wo_amt').value,$('#woScheme').value)
     if(err)return toast(err)
-    persist();closeModal();render();toast('已提交，等待供应商接单')
+    persist();closeModal();render();toast('已提交，'+D.orders[0].status)
   }
   function wbReceive(idx){
     if(!Ledger.receive(D,D.orders[idx]))return
@@ -2382,6 +2408,7 @@
     const st = wbCurrentStore()
     const reason = $('#we_reason').value.trim()
     if (!reason) { toast('请填写事由'); return }
+    if(Rules.locked(D,st.name,day()))return toast('该月已结账')
     if(!Ledger.validMoney($('#we_amt').value))return toast('请核对报销金额')
     D.expenses.unshift({
       no:Ledger.id('FY'),
@@ -2428,6 +2455,8 @@
     toast('品牌「' + name + '」已创建 · 下一步：新建第一家门店')
   }
 
+  const ops=Operations({get:()=>D,NAV,PAGES,PAGE_PERMS,TITLES,SUBTITLES,MODULES,AUTH,state,can,go,render,persist,card,table,book,tag,esc,money,fmt,options,ctl,jump,exportBtn,kpiRow,toast,openModal,closeModal,openDrawer,closeDrawer,openForm,downloadText,storePicker,bomView,activeStore:wbCurrentStore})
+  const {orderActions,prepareRecord,schemeField,voucherCount,costRate}=ops
   const compact=matchMedia('(max-width:680px)')
   function placeRole(){
     const role=$('#roleSwitch')
@@ -2448,7 +2477,7 @@
   $('#menuBtn').innerHTML=icon('Menu')
   $('#loginAccount').innerHTML=ACCOUNTS.map(a=>`<option value="${a.phone}">${a.label}</option>`).join('')
   async function start(){
-    const account=ACCOUNTS.find(x=>x.phone===$('#loginAccount').value)
+    const account=window.PRIVATE?{label:PRIVATE.login,role:PRIVATE.role}:ACCOUNTS.find(x=>x.phone===$('#loginAccount').value)
     if(!Space.sample){
       try{await API.login(account.phone,$('#loginPwd').value)}
       catch(e){$('.login-tip').textContent='登录未成功，请检查连接和密码';return}
@@ -2470,7 +2499,7 @@
     const page=location.hash.slice(1)
     state.page=Object.hasOwn(PAGES,page)&&can(PAGE_PERMS[page])?page:'dashboard'
     render()
-    if(!D.org.name)startOnboarding()
+    if(!D.org.name&&AUTH.role==='HQ_ADMIN')startOnboarding()
     else if(readDraft()?.key&&MODULES[readDraft().key])openForm(readDraft().key,readDraft().idx)
   }
   $('#loginForm').onsubmit=async e=>{
@@ -2478,6 +2507,17 @@
     $('.login-btn').disabled=true
     try{await start()}finally{$('.login-btn').disabled=false}
   }
-  if(Space.sample)start()
+  if(window.PRIVATE){
+    $('#roleSwitch').hidden=true
+    const logout=document.createElement('a')
+    logout.textContent=PRIVATE.login+' · 退出'
+    logout.href='/logout'
+    $('.top-right').append(logout)
+    if(PRIVATE.role!=='HQ_ADMIN')$('#portals').replaceChildren()
+    $('.login-sub').textContent='独立工作区'
+    $('.login-tip').textContent=''
+    start()
+  }
+  else if(Space.sample)start()
   else $('#login').hidden=false
 })()

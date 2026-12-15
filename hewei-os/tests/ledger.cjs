@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict')
 global.window=global
+global.localStorage={}
 global.location={search:'?demo=1'}
 global.API={isDemo:()=>true}
+global.Rules=require('../console/assets/rules.js')
 require('../console/assets/ledger.js')
 require('../console/assets/sync.js')
 const d={orders:[],movements:[],inventory:[],sales:[],revenueDays:[],suppliers:[{name:'甲'}]}
