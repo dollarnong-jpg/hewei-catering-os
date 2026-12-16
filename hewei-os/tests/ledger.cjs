@@ -26,3 +26,13 @@ assert.deepEqual(Space.merge(a,b,c),{orders:[{no:'2'},...c.orders]})
 assert.deepEqual(Space.merge(a,{orders:[]},b),{orders:[{no:'2'}]})
 assert.throws(()=>Space.merge(a,{orders:[]},c),/冲突/)
 console.log('订单、库存、营收去重、冲突检测通过')
+
+for(const [raw,expected] of [['0.00',0],['￥１，９２０。１４ 元',1920.14],['12,50',12.5],[' 1,234.50 ',1234.5],['.50',0.5],['1252.6600',1252.66]])assert.equal(Ledger.reportAmount(raw),expected)
+for(const raw of ['1.2.3','1.005','12abc','-5','1,23,456','', '¥','亿'])assert.equal(Ledger.reportAmount(raw),null)
+assert.equal(Ledger.validMoney('0.00'),false)
+assert.equal(Ledger.readReport(k=>({net:'100',tm_rev:'3.33.3'})[k]||'','店').field,'tm_rev')
+assert.equal(Ledger.readReport(k=>({net:'100',guests:'1.5'})[k]||'','店').field,'guests')
+const locked={vouchers:[{store:'店',status:'已结账',period:'2025-10'}],revenueDays:[]}
+assert.match(Ledger.report(locked,{store:'店',date:'2025-10-01',net:'0.00'}),/已结账/)
+assert.match(Ledger.report({revenueDays:[{store:'店',date:'2025-10-01',status:'已复核'}]},{store:'店',date:'2025-10-01',net:'0.00'}),/已经复核/)
+console.log('日报金额、异常输入、复核与结账保护通过')

@@ -9,10 +9,70 @@ window.Ledger = (() => {
   }
   const id = prefix => prefix + day().replaceAll('-','') + crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()
   const validMoney = value => /^\d+(\.\d{1,2})?$/.test(String(value).replace(/,(?=\d{3}(?:[,\.]|$))/g,'')) && cents(value)>0 && Number.isSafeInteger(cents(value))
+  // 日报允许零收入。金额按分校验，不将格式错误默认为零。
+  function reportAmount(value){
+    let s=String(value??'').normalize('NFKC').trim().replace(/^(?:¥|人民币|CNY|RMB)\s*/i,'')
+      .replace(/\s*元$/,'').replace(/。/g,'.').trim()
+    if(/^\d{1,3}(?:[ ,]\d{3})+(?:\.\d*)?$/.test(s))s=s.replace(/[ ,]/g,'')
+    else if(/^\d+,\d{1,2}$/.test(s))s=s.replace(',','.')
+    if(!/^(?:\d+\.?|\d*\.\d{1,2}0*)$/.test(s))return null
+    const [whole,fraction='']=s.split('.')
+    const amount=Number((whole||'0')+fraction.padEnd(2,'0').slice(0,2))
+    return Number.isSafeInteger(amount)&&Math.round(amount/100*100)===amount?amount/100:null
+  }
+  function readReport(g,store,photos=[]){
+    const amounts={},counts={}
+    for(const key of ['net','gross','cashtotal','free','discount','refund','pay_cash','pay_wechat','pay_alipay','pay_meituan','pay_douyin','pay_member','tm_rev','tb_rev','jd_rev']){
+      const raw=g(key)
+      if(!raw&&key==='net')return {field:key,error:'请填写实收金额，零营收可填 0'}
+      const n=raw?reportAmount(raw):0
+      if(n===null)return {field:key,error:'请填写非负金额，精确到分，例如 1234.50'}
+      amounts[key]=n
+    }
+    for(const key of ['guests','bills','refundcnt','tm_orders','tb_orders','jd_orders']){
+      const raw=g(key).normalize('NFKC')
+      if(!/^\d*$/.test(raw)||!Number.isSafeInteger(+raw))return {field:key,error:'请填写非负整数'}
+      counts[key]=+raw
+    }
+    const {net,cashtotal,free,discount,refund}=amounts,{bills,guests}=counts
+    const gross=g('gross')?amounts.gross:net
+    const pay={}
+    for(const key of ['cash','wechat','alipay','meituan','douyin','member'])pay[key]=amounts['pay_'+key]
+    const platform=k=>({orders:counts[k+'_orders'],revenue:amounts[k+'_rev']})
+    return {record:{store,date:g('date')||day(),weather:g('weather'),revenue:net,net,gross,
+      cashTotal:cashtotal,bills,guests,avgBill:bills?(gross/bills).toFixed(2):'0.00',
+      avgGuest:guests?(net/guests).toFixed(2):'0.00',free,discount,refund,refundCount:counts.refundcnt,
+      pay,takeout:{meituan:platform('tm'),taobao:platform('tb'),jd:platform('jd')},note:g('note'),photos}}
+  }
+  function submitReport(d,store,prefix,photos=[]){
+    const input=k=>document.getElementById(prefix+k)
+    const result=readReport(k=>input(k)?.value.trim()||'',store,photos)
+    if(result.error){
+      const el=input(result.field)
+      const title=el.closest('.field').querySelector('label,span')?.textContent||'金额'
+      el.setAttribute('aria-invalid','true')
+      let hint=el.parentElement.querySelector('[data-report-hint]')
+      if(!hint){
+        hint=document.createElement('small')
+        hint.setAttribute('role','alert')
+        hint.style.color='#a12323'
+        hint.dataset.reportHint='1'
+        el.after(hint)
+        el.addEventListener('input',()=>{el.removeAttribute('aria-invalid');hint.remove()},{once:true})
+      }
+      hint.textContent=result.error
+      el.focus({preventScroll:true})
+      el.scrollIntoView({block:'center'})
+      return title+' · '+result.error
+    }
+    return report(d,result.record)
+  }
   function report(d,r) {
     if(Rules.locked(d,r.store,r.date))return '此月已结账，无法补改日报'
     if([r.bills,r.guests].some(x=>x!=null&&(!Number.isInteger(+x)||x<0))||Object.values(r.pay||{}).some(x=>+x<0))return '请核对人数、单数及支付金额'
-    if(!validMoney(r.net) && String(r.net)!=='0') return '请填写有效的实收金额'
+    const net=reportAmount(r.net)
+    if(net===null)return '请填写有效的实收金额'
+    r.net=r.revenue=net
     const i=d.revenueDays.findIndex(x=>x.store===r.store&&x.date===r.date)
     if(i>=0){
       if(['已复核','已完成'].includes(d.revenueDays[i].status)) return '这天的日报已经复核，不能重复提交'
@@ -100,5 +160,5 @@ window.Ledger = (() => {
     })
     return d
   }
-  return {num,cents,day,id,validMoney,order,report,move,receive,ready,stock,daily,demo}
+  return {num,cents,day,id,validMoney,order,report,reportAmount,readReport,submitReport,move,receive,ready,stock,daily,demo}
 })()

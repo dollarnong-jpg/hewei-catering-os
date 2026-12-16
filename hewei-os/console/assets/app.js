@@ -1014,17 +1014,17 @@
     const kv = (k, v) => '<div class="kv"><span class="k">' + k + '</span><span class="v">' + esc(v == null || v === '' ? '—' : v) + '</span></div>'
     let html = '<div class="section-title">日报表汇总</div>' +
       kv('营业日期 / 天气', r.date + ' · ' + (r.weather || '—')) +
-      kv('折前产品总收入', r.gross || '—') +
-      kv('产品实收营业额', r.net || r.revenue) +
-      kv('现金总收入', r.cashTotal || '—') +
+      kv('折前产品总收入', r.gross ?? '—') +
+      kv('产品实收营业额', r.net ?? r.revenue) +
+      kv('现金总收入', r.cashTotal ?? '—') +
       '<div class="section-title">基本信息</div>' +
       kv('账单数', r.bills != null ? r.bills : '—') +
       kv('账单均价', r.avgBill || '—') +
       kv('来客数', r.guests) +
       kv('客单价', r.avgGuest || '—') +
-      kv('免单金额', r.free || '—') +
-      kv('折扣金额', r.discount || '—') +
-      kv('退单金额', r.refund || '—') +
+      kv('免单金额', r.free ?? '—') +
+      kv('折扣金额', r.discount ?? '—') +
+      kv('退单金额', r.refund ?? '—') +
       kv('退单数', r.refundCount != null ? r.refundCount : '—')
     if (r.pay) {
       html += '<div class="section-title">支付结构</div>' +
@@ -2342,7 +2342,7 @@
       '<div class="form-grid">' +
       '<label class="field"><span>营业日期</span><input class="input" id="wr_date" type="date" value="' + todayStr(0) + '"></label>' +
       '<label class="field"><span>天气</span><select class="input" id="wr_weather"><option>晴</option><option>阴</option><option>雨</option><option>雪</option><option>其他</option></select></label>' +
-      f('折前产品总收入', 'wr_gross', '0.00') + f('产品实收营业额', 'wr_net', '0.00') +
+      f('折前产品总收入', 'wr_gross', '0.00') + f('产品实收营业额（必填）', 'wr_net', '零营收可填 0') +
       f('现金总收入', 'wr_cashtotal', '0.00') + f('账单数', 'wr_bills', '0', 'number') +
       f('来客数', 'wr_guests', '0', 'number') + f('免单金额', 'wr_free', '0.00') +
       f('折扣金额', 'wr_discount', '0.00') + f('退单金额', 'wr_refund', '0.00') +
@@ -2362,30 +2362,7 @@
 
   function saveWbRevenue() {
     const st = wbCurrentStore()
-    const g = function (id) { const el = $('#wr_' + id); return el ? el.value.trim() : '' }
-    const num = function (x) { return parseFloat(String(x || '').replace(/,/g, '')) || 0 }
-    const net = g('net')
-    if (!net) { toast('请填写产品实收营业额'); return }
-    const bills = num(g('bills')), guests = num(g('guests'))
-    const gross = num(g('gross')) || num(net)
-    if(!Ledger.validMoney(net)&&net!=='0')return toast('请核对实收金额')
-    const error=Ledger.report(D,{
-      date: g('date') || todayStr(0), weather: g('weather'), store: st.name,
-      revenue: fmt(num(net)), net: fmt(num(net)), guests: guests,
-      gross: fmt(gross), cashTotal: fmt(num(g('cashtotal'))), bills: bills,
-      avgBill: bills ? (gross / bills).toFixed(2) : '0.00',
-      avgGuest: guests ? (num(net) / guests).toFixed(2) : '0.00',
-      free: fmt(num(g('free'))), discount: fmt(num(g('discount'))),
-      refund: fmt(num(g('refund'))), refundCount: num(g('refundcnt')),
-      pay: { cash: num(g('pay_cash')), wechat: num(g('pay_wechat')), alipay: num(g('pay_alipay')),
-        meituan: num(g('pay_meituan')), douyin: num(g('pay_douyin')), member: num(g('pay_member')) },
-      takeout: {
-        meituan: { orders: num(g('tm_orders')), revenue: num(g('tm_rev')) },
-        taobao: { orders: num(g('tb_orders')), revenue: num(g('tb_rev')) },
-        jd: { orders: num(g('jd_orders')), revenue: num(g('jd_rev')) }
-      },
-      note: g('note'), photos: [], diff: '0.00', status: '已提交'
-    })
+    const error=Ledger.submitReport(D,st.name,'wr_')
     if(error)return toast(error)
     persist(); closeModal(); render()
     toast('已提交营收日报，总部可复核')
