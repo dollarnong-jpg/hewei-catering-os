@@ -19,6 +19,12 @@ const sale={store:'店',date:Ledger.day(),amount:'10.23',pay:'cash',guests:2}
 d.sales.push(sale,{...sale,amount:'0.02'})
 assert.equal(Ledger.daily(d)[0].net,10.25)
 Ledger.report(d,{store:'店',date:Ledger.day(),net:'19.88',pay:{wechat:15,cash:5}})
+assert.equal(Ledger.daily(d)[0].net,10.25)
+assert.ok(!Ledger.review(d,d.revenueDays[0],'总部','需核对'))
+assert.equal(Ledger.daily(d)[0].net,10.25)
+assert.ok(Ledger.review(d,d.revenueDays[0],'总部'))
+d.revenueDays[0].status='待复核'
+assert.ok(!Ledger.review(d,d.revenueDays[0],'总部'))
 assert.equal(Ledger.daily(d)[0].net,19.88)
 assert.equal(d.revenueDays[0].diff,'0.12')
 const a={orders:[{no:'1',status:'待接单'}]},b={orders:[{no:'2'},...a.orders]},c={orders:[{no:'1',status:'待发货'}]}

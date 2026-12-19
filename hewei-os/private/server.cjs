@@ -102,7 +102,7 @@ function apply(d,submitted,u){
     if(!Array.isArray(x)||!Array.isArray(value))fail(422,'数据结构不符 '+k)
     if(value.some(row=>!row||typeof row!=='object'||!belongs(u,d,k,row)))fail(403,'超出数据范围')
     if(home[u.role]&&value.length<x.length)fail(403,'业务端不可移除记录')
-    if(home[u.role]&&x.some(old=>!value.some(row=>k==='revenueDays'?old.date===row.date&&old.store===row.store:k==='recons'?old.period===row.period&&old.supplier===row.supplier:old.no===row.no)))fail(422,'请保留已有单据')
+    if(home[u.role]&&x.some(old=>!value.some(row=>k==='revenueDays'?old.store===row.store&&(old.date===row.date||row.movedFrom===old.date&&row.status==='待复核'&&!x.some(a=>a.date===row.date)):k==='recons'?old.period===row.period&&old.supplier===row.supplier:old.no===row.no)))fail(422,'请保留已有单据')
     if(u.role==='STORE'&&['punches','checks','shifts','leaves','requests','utilities','movements','expenses'].includes(k)){
       if(x.some(old=>!value.some(row=>same(row,old))))fail(422,'门店已提交的历史单据不可覆盖')
       if(['leaves','requests'].includes(k)&&value.some(r=>!x.some(a=>same(a,r))&&(r.posted||r.status)))fail(422,'请由总部审核')
@@ -130,7 +130,12 @@ function apply(d,submitted,u){
       for(const row of value)checkOrder(old.get(row.no),row,u,d)
     }
     if(k==='expenses'&&u.role==='STORE'&&value.some(r=>!x.some(a=>same(a,r))&&(r.status!=='待审批'||!Ledger.validMoney(r.amount))))fail(422,'门店只能提交待审批费用')
-    if(k==='revenueDays'&&u.role==='STORE'&&value.some(r=>!x.some(a=>same(a,r))&&(r.status!=='待复核'||x.some(a=>a.date===r.date&&a.status==='已复核'))))fail(422,'门店日报已复核')
+    if(k==='revenueDays'&&u.role==='STORE'){
+      for(const row of value){
+        if(x.some(a=>same(a,row)))continue
+        if(row.status!=='待复核'||Ledger.reportAmount(row.net)===null||!/^\d{4}-\d{2}-\d{2}$/.test(row.date))fail(422,'门店只能提交有效的待复核日报')
+      }
+    }
     if(k==='workOrders'&&value.some(w=>w.status==='已完成'&&Number(w.output)+Number(w.loss)!==Number(w.qty)&&!x.some(a=>same(a,w))))fail(422,'工单产出及损耗不平衡')
     if(k==='vouchers'&&u.role!=='FINANCE'&&!admin)fail(403,'无结账权限')
     out[k]=value.concat(d[k].filter(r=>!belongs(u,d,k,r)))
@@ -229,9 +234,9 @@ function server(db){
       if(req.method!=='GET')return send(405,'请求方式不支持')
       let name=pathname.slice(1)
       if(!name||name.endsWith('/'))name+='index.html'
-      if(!/^(?:(?:store|supplier|factory)\/)?index\.html$|^(?:assets|downloads)\/[^/\\]+\.(?:js|css|svg|xlsx)$/.test(name))return send(404,'未找到资源')
+      if(!/^assets\/ocr\/(?:tesseract\.min\.js|worker\.min\.js|tesseract-core-lstm\.wasm\.js|chi_sim\.traineddata\.gz)$/.test(name)&&!/^(?:(?:store|supplier|factory)\/)?index\.html$|^(?:assets|downloads)\/[^/\\]+\.(?:js|css|svg|xlsx)$/.test(name))return send(404,'未找到资源')
       if(name.endsWith('.html')&&u.role!=='HQ_ADMIN'&&name!==(home[u.role]||'')+'index.html')return redirect('/'+(home[u.role]||'')+'index.html')
-      const type={js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[name.split('.').pop()]
+      const type={gz:'application/octet-stream',js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[name.split('.').pop()]
       return send(200,fs.readFileSync(path.join(root,name)),type+';charset=utf-8')
     }catch(e){send(e.status||400,e.status?e.message:'操作失败，请检查数据格式')}
   })

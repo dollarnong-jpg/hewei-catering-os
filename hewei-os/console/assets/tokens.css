@@ -28,3 +28,10 @@ svg{vertical-align:middle;flex-shrink:0}
 .toast{position:fixed;right:24px;bottom:24px;z-index:120;pointer-events:none;opacity:0;transform:translateY(8px);max-width:calc(100vw - 48px);background:var(--brand);box-shadow:0 4px 16px #142c1d21;color:white;border-radius:12px;padding:12px 20px;transition:.18s}
 .toast.show{transform:none;opacity:1}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.draftStatus{display:block;color:var(--brand);font-size:12px;grid-column:1/-1}
+.draftStatus:not(:empty){margin:6px 0 12px}
+.reportTools{grid-column:1/-1;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}
+.reportTools .field:not([hidden]){display:block;margin:10px 0 0}
+.reportTools [hidden]{display:none}
+.reportTools .field input{margin-top:5px}

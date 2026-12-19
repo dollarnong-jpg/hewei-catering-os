@@ -6,6 +6,7 @@ window.fieldExtras=(kind,tab,entity,render)=>{
   const card=(title,body)=>body?`<section class="card"><h3>${title}</h3><div class="bd">${body}</div></section>`:''
   const row=(title,sub,action='')=>`<div class="row"><div class="grow"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div></div>${action}</div>`
   const actions={}
+  let context
   function form(title,fields,submit){
     const el=document.createElement('dialog')
     el.className='fieldDialog'
@@ -14,30 +15,44 @@ window.fieldExtras=(kind,tab,entity,render)=>{
       `<input name="${key}" value="${esc(value)}" type="${type}" ${type==='number'?'min="0" step="any"':''} required>`}</label>`).join('')}
       <p role="alert"></p><div class="fieldActions"><button type="button" class="btn">取消</button><button class="btn primary">确认提交</button></div></form>`
     document.body.append(el)
+    const photo=el.querySelector('[type=file]')
+    let evidence
+    const draft=Drafts.bind(el.querySelector('form'),[kind,entity,title,context],()=>({evidence}))
+    evidence=draft.saved?.evidence
+    if(photo){
+      const preview=new Image()
+      preview.style.maxWidth='100%'
+      preview.hidden=!evidence
+      if(evidence)preview.src=evidence
+      photo.after(preview)
+      photo.onchange=async()=>{
+        if(!photo.files[0])return
+        const submitBtn=el.querySelector('.primary')
+        try{
+          submitBtn.disabled=photo.disabled=true
+          const image=await createImageBitmap(photo.files[0])
+          const scale=Math.min(1,960/Math.max(image.width,image.height)),canvas=document.createElement('canvas')
+          canvas.width=image.width*scale;canvas.height=image.height*scale
+          canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+          image.close()
+          evidence=canvas.toDataURL('image/jpeg',.7)
+          preview.src=evidence;preview.hidden=false;draft.save()
+          el.querySelector('[role=alert]').textContent=''
+        }catch{el.querySelector('[role=alert]').textContent='照片读取失败，请重新选择'}
+        finally{submitBtn.disabled=photo.disabled=false}
+      }
+    }
     el.onclose=()=>el.remove()
     el.querySelector('button').onclick=()=>el.close()
     el.querySelector('form').onsubmit=async e=>{
       e.preventDefault()
       const values=Object.fromEntries(new FormData(e.target))
-      const photo=el.querySelector('[type=file]')?.files[0]
-      if(photo){
-        const submitBtn=el.querySelector('.primary')
-        try{
-          submitBtn.disabled=true
-          const image=await createImageBitmap(photo)
-          const scale=Math.min(1,960/Math.max(image.width,image.height)),canvas=document.createElement('canvas')
-          canvas.width=image.width*scale;canvas.height=image.height*scale
-          canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
-          image.close()
-          values.evidence=canvas.toDataURL('image/jpeg',.7)
-        }catch{el.querySelector('[role=alert]').textContent='照片读取失败，请重新选择';return}
-        finally{submitBtn.disabled=false}
-        if(!el.open)return
-      }
+      if(photo?.disabled)return
+      if(evidence)values.evidence=evidence
       for(const [key,,type] of fields)if(type!=='photo')values[key]=type==='number'?Number(values[key]):values[key].trim()
       const error=Object.values(values).includes('')?'请填写完整':submit(values)
       if(error){el.querySelector('[role=alert]').textContent=error;return}
-      H5.save();el.close();render();toast('已保存')
+      H5.save();draft.done();el.close();render();toast('已保存')
     }
     el.showModal()
   }
@@ -111,7 +126,6 @@ window.fieldExtras=(kind,tab,entity,render)=>{
       }
     }
     if(tab==='revenue'){
-      document.querySelector('#r_date').parentElement.insertAdjacentHTML('afterend',btn('fill','从当日小票带入'))
       actions.fill=()=>{
         const date=document.querySelector('#r_date').value
         const x=Ledger.daily({...d,revenueDays:[]}).find(x=>x.store===entity&&x.date===date)
@@ -119,7 +133,7 @@ window.fieldExtras=(kind,tab,entity,render)=>{
         const values={net:x.net,gross:x.net,bills:x.bills,guests:x.guests,cashtotal:x.pay.cash||0}
         for(const k of ['cash','wechat','alipay','meituan','douyin','member'])values['pay_'+k]=x.pay[k]||0
         for(const [k,v] of Object.entries(values))document.getElementById('r_'+k).value=v
-        document.getElementById('r_net').dataset.editing='1'
+        document.getElementById('r_net').dispatchEvent(new Event('input',{bubbles:true}))
         toast('已带入实收，请核对折前金额')
       }
     }
@@ -151,5 +165,16 @@ window.fieldExtras=(kind,tab,entity,render)=>{
       return row(w.product+' · '+w.no,'完工 '+w.output+' 份 · 已分派 '+reserved+' 份','剩 '+esc(w.output-reserved)+' 份')
     }).join('')))
   }
-  for(const el of view.querySelectorAll('[data-field]'))el.onclick=()=>actions[el.dataset.field]?.(el.dataset.ref)
+  for(const b of view.querySelectorAll('[data-reject]'))b.onclick=()=>{
+    const order=d.orders[b.dataset.reject]
+    context=order.no
+    form('拒单原因',[['reason','请填写拒单原因']],v=>{
+      if(order.status!=='待接单')return '订单状态已变更'
+      order.reason=v.reason;order.status='已拒单';delete order.statusText
+    })
+  }
+  for(const el of view.querySelectorAll('[data-field]'))el.onclick=()=>{
+    context=el.dataset.field==='diff'?d.orders[el.dataset.ref]?.no:el.dataset.ref
+    actions[el.dataset.field]?.(el.dataset.ref)
+  }
 }

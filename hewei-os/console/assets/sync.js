@@ -115,6 +115,7 @@ window.Space=(()=>{
           latest.base=data
           cache.setItem(key,JSON.stringify(latest))
         }
+        if(window.PRIVATE&&same(latest.base,latest.data))window.Drafts?.synced()
         notice(same(latest.base,latest.data)?(window.PRIVATE?'已同步':'共享测试 · 已同步'):'待同步')
       }else notice(blank?'本机工作区':'本机演示')
       refresh()
@@ -143,6 +144,6 @@ window.Space=(()=>{
     setInterval(()=>{const state=read();if(state?.base&&!same(state.base,state.data))sync()},1500)
   }
   return {load,watch,save,sync,merge,key,sample,blank,read,
-    reset:()=>{if(sample){cache.setItem(key,JSON.stringify({base:null,data:BLANK()}));location.reload()}},
+    reset:()=>{if(sample){window.Drafts?.clearAll();cache.setItem(key,JSON.stringify({base:null,data:BLANK()}));location.reload()}},
     link:path=>path+location.search}
 })()

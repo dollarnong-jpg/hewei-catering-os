@@ -244,10 +244,10 @@ window.Operations=ctx=>{
   const actionMap={}
   const input=(key,title,type='text',value='',attrs='')=>`<label class="field">${esc(title)}<input class="input" id="op_${key}" type="${type}" value="${esc(value)}" ${attrs}></label>`
   const pick=(key,label,items)=>`<label class="field">${label}<select id="op_${key}" class="select">${options(items)}</select></label>`
-  let submit
+  let submit,reference
   function dialog(title,body,fn,label='确认'){
     submit=fn
-    openModal(title,body,ctl('取消','close-modal')+act('submit',label,'','primary'))
+    openModal(title,body,ctl('取消','close-modal')+act('submit',label,'','primary'),reference)
   }
   const done=(msg='已保存')=>{persist();closeModal();closeDrawer();render();toast(msg)}
   const record=(what,values)=>get()[what].unshift({no:id(what.toUpperCase()),date:day(),...values})
@@ -340,9 +340,10 @@ window.Operations=ctx=>{
     }
   })
   function reason(no,status){
-    const msg=prompt(status+'原因')
-    if(!msg?.trim())return
-    Object.assign(find('orders',no),{status,reason:msg.trim()});done(status)
+    dialog(status+'原因 · '+no,input('reason','原因'),()=>{
+      if(!val('op_reason'))return toast('请填写原因')
+      Object.assign(find('orders',no),{status,reason:val('op_reason')});done(status)
+    })
   }
   function leave(no,status){Object.assign(find('leaves',no),{status,posted:true});done(status)}
   const member=phone=>get().members.find(x=>x.phone===phone)
@@ -488,7 +489,7 @@ window.Operations=ctx=>{
   const handle=(act,el)=>{
     if(!act.startsWith('op-'))return false
     const action=actionMap[act.slice(3)]
-    if(action)action(el.dataset.key)
+    if(action){reference=el.dataset.key;action(reference)}
     return true
   }
   installImports(ctx,actionMap,dialog,done,prepareRecord)

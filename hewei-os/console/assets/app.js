@@ -179,7 +179,7 @@
     '待审批': 'warn', '已通过': 'ok', '生效': 'ok',
     '在途': 'blue', '已签收': 'ok', '已完成': 'ok', '差异待复盘': 'danger',
     '启用': 'ok', '未分派': 'warn', '分派中': 'blue',
-    '待复核': 'warn', '整改中': 'danger', '待复查': 'warn',
+    '已退回':'danger','待复核': 'warn', '整改中': 'danger', '待复查': 'warn',
     '已提交': 'ok', '待提交': 'warn',
     '已结账': 'ok', '待结账': 'warn',
     '在职': 'ok', '试用期': 'warn', '离职': '',
@@ -235,14 +235,17 @@
   }
 
   /* ---------------- 演示数据的增删改 ---------------- */
-  const DRAFT_KEY=Space.key+'-draft'
-  const drafts=window.PRIVATE?{
-    getItem:key=>drafts[key], setItem:(key,value)=>{drafts[key]=value}, removeItem:key=>{delete drafts[key]}
-  }:localStorage
+  let modalDraft
+  const lastForm=()=>['last-form',AUTH.role]
+  function formId(key,idx){
+    const r=MODULES[key].list()[idx]
+    return ['form',AUTH.role,key,idx<0?null:r?.no||r?.code||r?.phone||JSON.stringify(r)]
+  }
   let FORM_CTX=null
   function persist(){
     if(!window.PRIVATE||['HQ_ADMIN','MERCHANDISER'].includes(PRIVATE.role))D.dishes.forEach(d=>d.hasBom=D.boms.some(b=>b.dish===d.name))
     Space.save(D)
+    if($("#modal").classList.contains("show"))modalDraft?.done()
   }
 
   /* ---------------- 地图 ---------------- */
@@ -416,13 +419,13 @@
     if (!p) { toast('请先在地图上点一个位置'); return }
     const back = window.__geoReturn
     if (back && MODULES[back.key]) {
-      const draft = readDraft()
+      const draft = Drafts.get(formId(back.key,back.idx))
       if (draft) {
         draft.values.lng = p.lng
         draft.values.lat = p.lat
         if (!draft.values.address) draft.values.address = p.place || p.city
         if (!draft.values.region) draft.values.region = p.city
-        try { drafts.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch (e) {}
+        Drafts.put(formId(back.key,back.idx),draft)
       }
       window.__geoReturn = null
       openForm(back.key, back.idx)
@@ -801,41 +804,19 @@
     return o
   }
 
-  function readDraft() {
-    try {
-      const raw = drafts.getItem(DRAFT_KEY)
-      return raw ? JSON.parse(raw) : null
-    } catch (e) { return null }
-  }
-
   function saveDraft() {
     if (!FORM_CTX) return
-    try {
-      drafts.setItem(DRAFT_KEY, JSON.stringify({
-        key: FORM_CTX.key,
-        idx: FORM_CTX.idx,
-        values: collectForm(MODULES[FORM_CTX.key])
-      }))
-    } catch (e) {}
+    const {key,idx,id}=FORM_CTX
+    const ok=Drafts.put(id,{values:collectForm(MODULES[key])})
+    if(ok)Drafts.put(lastForm(),{key,idx,id})
+    $('#formHint').textContent=ok?'草稿已自动保存到本机':'本次未保存'
   }
-
   function clearDraft() {
-    try { drafts.removeItem(DRAFT_KEY) } catch (e) {}
+    Drafts.done(FORM_CTX.id)
+    Drafts.put(lastForm(),null)
   }
-
-  function formDirty() {
-    if (!FORM_CTX) return false
-    if (FORM_CTX.fromDraft) return true
-    const mod = MODULES[FORM_CTX.key]
-    return JSON.stringify(collectForm(mod)) !== JSON.stringify(FORM_CTX.initial)
-  }
-
   function tryCloseModal() {
-    if (FORM_CTX && formDirty()) {
-      if (!window.confirm('表单还没保存，确定放弃填写？')) return false
-    }
-    clearDraft()
-    FORM_CTX = null
+    FORM_CTX=null
     closeModal()
     return true
   }
@@ -844,9 +825,18 @@
     const mod = MODULES[key]
     const rec = Object.assign({}, idx >= 0 ? mod.list()[idx] : {})
     if(idx>=0&&(rec.posted&&key!=='transfers'||key==='transfers'&&rec.received))return toast('此单已过账，无法编辑')
-    const draft = readDraft()
-    const fromDraft = !!(draft && draft.key === key && draft.idx === idx)
-    if (fromDraft) Object.assign(rec, draft.values)
+    const id=formId(key,idx)
+    let draft=Drafts.get(id)
+    if(!draft&&!window.PRIVATE&&AUTH.role==='HQ_ADMIN'){
+      try{
+        const legacy=JSON.parse(localStorage.getItem(Space.key+'-draft'))
+        if(legacy?.key===key&&legacy.idx===idx&&(idx<0||['code','no','phone'].some(k=>rec[k]&&legacy.values[k]===rec[k]))){
+          draft=legacy
+          if(Drafts.put(id,draft))localStorage.removeItem(Space.key+'-draft')
+        }
+      }catch{}
+    }
+    if(draft)Object.assign(rec,draft.values)
     if(idx<0&&mod.fields.some(f=>f.k==='no')&&!rec.no)rec.no=Ledger.id(key.slice(0,3).toUpperCase())
     const body = mod.fields.map(f => {
       const v = rec[f.k] != null ? rec[f.k] : f.type==='date' && ['time','date'].includes(f.k)?day():''
@@ -874,10 +864,10 @@
         (f.required ? ' <b style="color:#bb2d22">*</b>' : '') + '</span>' + input + '</' + tag + '>'
     }).join('')
     openModal((idx >= 0 ? '编辑' : '新建') + mod.name,
-      '<div class="form-grid">' + body + '</div>',
-      '<button class="btn" data-act="close-modal">取消</button>' +
+      '<small role="status" class="draftStatus" id="formHint">'+(draft?'已恢复本机草稿 · 尚未提交':'')+'</small><div class="form-grid">' + body + '</div>',
+      '<button class="btn" data-act="discard-form">放弃草稿</button><button class="btn" data-act="close-modal">稍后填写</button>' +
       '<button class="btn primary" data-act="save-form" data-mod="' + key + '" data-idx="' + idx + '">保存</button>')
-    FORM_CTX = { key: key, idx: idx, initial: collectForm(mod), fromDraft: fromDraft }
+    FORM_CTX={key,idx,id}
     const mb = $('#modalBody')
     mb.oninput = saveDraft
     mb.onchange = saveDraft
@@ -968,6 +958,7 @@
     if(listName==='vouchers'){
       const v=list[idx]
       if(status==='待结账'&&!confirm('确认反结账并允许修改该月账目？'))return
+      if(status==='已结账'&&D.revenueDays.some(r=>(r.store===v.store||v.store==='全部门店')&&r.date.startsWith(v.period)&&!Ledger.approved(r))&&!confirm('此月有未复核或已退回日报，未计入日报统计。结账后需要先反结账才能处理。仍要结账吗？'))return
       v.count=voucherCount(v.store,v.period)
       v.time=day()
     }
@@ -1034,9 +1025,9 @@
     }
     if (r.takeout) {
       html += '<div class="section-title">外卖收入</div>' +
-        kv('美团外卖', (r.takeout.meituan.orders || 0) + ' 单 · ' + fmt(r.takeout.meituan.revenue || 0) + ' 元') +
-        kv('淘宝外卖', (r.takeout.taobao.orders || 0) + ' 单 · ' + fmt(r.takeout.taobao.revenue || 0) + ' 元') +
-        kv('京东外卖', (r.takeout.jd.orders || 0) + ' 单 · ' + fmt(r.takeout.jd.revenue || 0) + ' 元')
+        kv('美团外卖', (r.takeout.meituan?.orders || 0) + ' 单 · ' + fmt(r.takeout.meituan?.revenue || 0) + ' 元') +
+        kv('淘宝外卖', (r.takeout.taobao?.orders || 0) + ' 单 · ' + fmt(r.takeout.taobao?.revenue || 0) + ' 元') +
+        kv('京东外卖', (r.takeout.jd?.orders || 0) + ' 单 · ' + fmt(r.takeout.jd?.revenue || 0) + ' 元')
     }
     if (r.note) html += '<div class="section-title">备注</div><div style="color:var(--ink2);font-size:13px;line-height:1.8">' + esc(r.note) + '</div>'
     if (r.photos && r.photos.length) {
@@ -1044,8 +1035,13 @@
         r.photos.map(function (src) { return '<img src="' + esc(src) + '" style="width:100%;border-radius:8px;margin-bottom:8px">' }).join('')
     }
     html += '<div class="kv" style="margin-top:10px"><span class="k">状态</span><span class="v">' + esc(r.status) + '</span></div>'
-    openDrawer('营收日报 · ' + r.date, html,
-      '<button class="btn" data-act="close-drawer">关闭</button>')
+    if(r.returnReason)html+=kv('退回原因',r.returnReason)
+    if(r.receipt){
+      const x=r.receipt
+      html+=kv('小票检测',x.quality||[x.uncertain?'识别可信度低':'',x.date||'日期待核对',x.amount==null?'金额待核对':(x.totalOnly?'合计':'实收')+' ¥'+x.amount+(cents(x.amount)!==cents(r.net)?' · 金额不符':''),x.date&&x.date!==r.date?'日期不符':''].filter(Boolean).join(' · '))
+    }
+    for(const h of r.history||[])html+=kv(h.action?esc(h.action):'记录',[h.time,h.who,h.date,'¥'+h.net,h.reason].filter(Boolean).join(' · '))
+    openDrawer(r.store+' · ' + r.date,html,reportButtons(r,idx,false))
   }
 
   function detailInspection(idx) {
@@ -1359,7 +1355,7 @@
         ${tasks.length?`<section><div class="heading"><h2>今日待办</h2><small>全部门店</small></div>
           <div class="todos">${tasks.map(([ic,title,v,p])=>`<button data-act="go" data-page="${p}"><i>${icon(ic,16)}</i>${title}<b>${v}</b>${icon('ChevronRight',14)}</button>`).join('')}</div></section>`:''}
       </div>
-      <small class="caption">按营业日期汇总，含待复核日报。同店同日优先采用日报实收，未报日计入收银小票。上期为此前连续 ${n} 天。</small>
+      <small class="caption">按营业日期汇总，仅已复核日报计入统计，其他日期按有效收银流水汇总。上期为此前连续 ${n} 天。</small>
     </div>`
   }
 
@@ -1367,6 +1363,25 @@
     return `<select class="select" aria-label="选择门店" id="${id}">${options(D.stores.map(s=>s.name),value)}</select>`
   }
   const basket=new Map()
+  const cartFields=['guests','pay','service','posMember','posCoupon']
+  const cartId=()=>['cart',AUTH.role,wbCurrentStore()?.name]
+  function restoreCart(){
+    basket.clear()
+    const saved=Drafts.get(cartId())
+    for(const key of cartFields)state[key]=saved?.[key]
+    for(const [code,qty] of saved?.items||[])basket.set(code,qty)
+  }
+  function saveCart(){
+    Drafts.put(cartId(),{items:[...basket],...Object.fromEntries(cartFields.map(k=>[k,state[k]]))})
+  }
+  function selectStore(value){
+    state.wbStore=value
+    Drafts.put(['store',AUTH.role],value)
+    restoreCart()
+  }
+  document.addEventListener('input',e=>{
+    if(e.target.id==='guests'){state.guests=e.target.value;saveCart()}
+  })
   function cart(){
     return Array.from(basket,([code,qty])=>{
       const dish=D.dishes.find(x=>x.code===code)
@@ -1388,7 +1403,7 @@
         <label>已收款方式<select id="pay" class="select">${Object.entries(payNames).map(([k,v])=>`<option value="${k}" ${k===state.pay?'selected':''}>${v}</option>`).join('')}</select></label>
         ${ops.pos(st,items)}
         ${ctl('确认记账　¥'+money(ops.due(items)),'checkout','primary')}
-        <small>仅登记已收款项，不发起支付。当天已填日报时以日报为准。</small></div>`)}</div>
+        <small>仅登记已收款项，不发起支付。当天日报复核通过后以日报为准。</small></div>`)}</div>
       ${card('收银流水',esc(st),exportBtn('收银流水')+'<button class="btn" data-act="op-batch" data-key="sales">导入小票</button>',table(['单号','时间','渠道','品项','收款方式','实收（元）','状态','操作'],receipts.map(x=>[esc(x.no),esc(x.date+' '+x.time),esc(x.service),x.lines.map(l=>esc(l.name)+' × '+l.qty).join('<br>'),payNames[x.pay],money(x.amount),tag(x.status),x.status==='已退款'?'—':`<button class="btn sm negative" data-refund="${esc(x.no)}">登记退款</button>`]),[5]))}`
   }
   function checkout(){
@@ -1401,7 +1416,7 @@
       pay:$('#pay').value,service:$('#service').value,status:'已收款'}
     if(!ops.postSale(sale))return
     D.sales.unshift(sale)
-    persist();basket.clear();state.guests=1;render();toast('已登记 ¥'+money(sale.amount))
+    persist();Drafts.done(cartId());basket.clear();state.guests=1;render();toast('已登记 ¥'+money(sale.amount))
   }
   function exportBtn(title){
     return `<button class="btn" data-act="export-table" data-name="${title}">${icon('Download',15)} 导出</button>`
@@ -1464,14 +1479,33 @@
     return card('门店日报','按日与门店汇总，金额单位为人民币元',exportBtn('门店日报'),
       table(['日期','门店','来源','实收','来客数','账单数','客单价'],rows.map(r=>[esc(r.date),esc(r.store),r.pos?'收银流水':'营收日报',money(r.net),r.guests,r.bills,r.guests?money(r.net/r.guests):'—']),[3,4,5,6]))
   }
+  function reportButtons(r,i,detail=true){
+    const button=(action,text,style='',extra='')=>`<button class="btn sm ${style}" data-act="${action}-revenue" data-idx="${i}" ${extra}>${text}</button>`
+    return (detail?button('detail','查看'):'')+button('edit','编辑')+(Ledger.pending(r)?
+      button('approve','复核通过','primary','data-list="revenueDays"')+button('return','异议退回','negative'):'')
+  }
+  function decideReport(i,reason=null){
+    const r=D.revenueDays[i]
+    if(!r||!can('revenue'))return
+    if(reason===null&&!confirm(r.store+' · '+r.date+' 实收 ¥'+(r.net??r.revenue)+(num(r.diff)?'，支付差异 ¥'+r.diff:'')+'。确认复核并计入统计？'))return
+    const error=Ledger.review(D,r,window.PRIVATE?.login||AUTH.label,reason)
+    if(error)return toast(error)
+    persist();closeDrawer();closeModal();render()
+    toast(reason===null?'复核通过，已计入统计':'已退回门店修改')
+  }
   function pageRevenue(){
-    const today=D.revenueDays.filter(x=>x.date===day())
-    const pending=r=>['已提交','待复核'].includes(r.status)
-    const rows=D.revenueDays.map((r,i)=>[esc(r.date),esc(r.store),money(num(r.gross??r.revenue)),r.guests,money(num(r.net)),esc(r.diff??'—'),tag(r.status),
-      `<button class="btn sm" data-act="detail-revenue" data-idx="${i}">查看</button> ${pending(r)?`<button class="btn sm primary" data-act="status-list" data-list="revenueDays" data-idx="${i}" data-status="已复核" data-next="已复核">复核</button>`:''}`])
-    return kpiRow([{label:'今日已报实收',value:money(sum(today,'net')),unit:'元'},{label:'今日来客数',value:sum(today,'guests'),unit:'人'},
-      {label:'待复核日报',value:D.revenueDays.filter(pending).length,unit:'条'},{label:'支付差异',value:D.revenueDays.filter(r=>num(r.diff)).length,unit:'条'}])+
-      card('营收日报','单位为人民币元',exportBtn('营收日报')+'<button class="btn" data-act="op-sample">下载模板</button><button class="btn" data-act="op-import">导入 Excel / CSV</button>'+jump('填报日报','workbench','primary'),table(['日期','门店','折前收入','来客数','实收','支付差异','状态','操作'],rows,[2,3,4,5]))
+    const today=D.revenueDays.filter(x=>x.date===day()&&Ledger.approved(x))
+    const rows=D.revenueDays.map((r,i)=>({r,i})).filter(({r})=>
+      (!state.revStatus||(state.revStatus==='待复核'?Ledger.pending(r):state.revStatus==='已复核'?Ledger.approved(r):r.status===state.revStatus))&&
+      (!state.revStore||r.store===state.revStore)&&(!state.revDate||r.date===state.revDate))
+      .sort((a,b)=>Number(Ledger.pending(b.r))-Number(Ledger.pending(a.r))||b.r.date.localeCompare(a.r.date))
+      .map(({r,i})=>[esc(r.date),esc(r.store),tag(r.status),reportButtons(r,i),money(num(r.net??r.revenue)),esc(r.diff??'—'),money(num(r.gross??r.revenue)),esc(r.guests),esc(r.returnReason)])
+    const filters=`<select class="select" id="revStatus" aria-label="复核状态"><option value="">全部状态</option>${options(['待复核','已退回','已复核'],state.revStatus)}</select>
+      <select class="select" id="revStore" aria-label="日报门店"><option value="">全部门店</option>${options(D.stores.map(x=>x.name),state.revStore)}</select>
+      <input class="input" type="date" aria-label="营业日期" id="revDate" value="${esc(state.revDate)}">`
+    return kpiRow([{label:'今日已复核实收',value:money(sum(today,'net')),unit:'元'},{label:'今日已复核来客数',value:sum(today,'guests'),unit:'人'},
+      {label:'待复核日报',value:D.revenueDays.filter(Ledger.pending).length,unit:'条'},{label:'已退回日报',value:D.revenueDays.filter(r=>r.status==='已退回').length,unit:'条'}])+
+      card('营收日报','复核通过后计入统计 · 人民币元',exportBtn('营收日报')+'<button class="btn" data-act="op-sample">下载模板</button><button class="btn" data-act="op-import">导入 Excel / CSV</button>'+jump('填报日报','workbench','primary'),filterBar(filters)+table(['日期','门店','状态','操作','实收','支付差异','折前收入','来客数','退回原因'],rows,[4,5,6,7]))
   }
 
   function todayStr(offset) {
@@ -1900,6 +1934,8 @@
   }
 
   function afterRoleChange() {
+    state.wbStore=Drafts.get(['store',AUTH.role])||''
+    restoreCart()
     renderRoleSwitch()
     if (!can(PAGE_PERMS[state.page])) {
       const first = allowedPages()[0]
@@ -1973,19 +2009,21 @@
       const qty=(basket.get(code)||0)+(el.dataset.add?1:-1)
       if(qty>0)basket.set(code,qty)
       else basket.delete(code)
+      saveCart()
     }
     render()
   })
   document.addEventListener('change',e=>{
     const {id,value}=e.target
+    if(['revStatus','revStore','revDate'].includes(id)){state[id]=value;render();return}
     if(id==='scope'){
       state.scope=value
-      if(value!=='全部门店'&&value!==wbCurrentStore()?.name){state.wbStore=value;basket.clear()}
+      if(value!=='全部门店'&&value!==wbCurrentStore()?.name){selectStore(value)}
       render()
     }
     if(id==='days'){state.days=Number(value);render()}
-    if(id==='wbStore'||id==='posStore'){state.wbStore=value;basket.clear();render()}
-    if(['guests','pay','service','posMember','posCoupon'].includes(id))state[id]=value
+    if(id==='wbStore'||id==='posStore'){selectStore(value);render()}
+    if(cartFields.includes(id)){state[id]=value;if(id==='posMember')state.posCoupon='';saveCart()}
     if(id==='posMember'){state.posCoupon='';render()}
     if(id==='posCoupon')render()
   })
@@ -2025,11 +2063,17 @@
     if(!$('.show[role=dialog]')){ $('#overlay').classList.remove('show');$('.app').inert=false }
   }
 
-  function openModal(title, bodyHtml, footHtml) {
+  function openModal(title, bodyHtml, footHtml, reference='') {
+    const mb=$('#modalBody')
+    mb.oninput=mb.onchange=null
+    modalDraft=null
     $('#modalBody').scrollTop=0
     $('#modalTitle').textContent = title
     $('#modalBody').innerHTML = bodyHtml
     $('#modalFoot').innerHTML = footHtml
+    if(!mb.querySelector('#formHint,#wr_date,#geoQuery')){
+      modalDraft=Drafts.bind(mb,['modal',AUTH.role,title,reference])
+    }
     $('#modal').classList.add('show')
     $('#overlay').classList.add('show')
     $('.app').inert=true
@@ -2107,6 +2151,7 @@
       const src=D.boms.find(x=>x.code===el.dataset.source)
       $('#f_cost').value=src?.cost??dish.cost
       $('#f_recipeText').value=src?.recipeText||''
+      saveDraft()
       $('#f_version').value='v'+(1+D.boms.filter(x=>x.dish===dish.name).length)
       return
     }
@@ -2120,14 +2165,26 @@
     if(act==='sync-now')return Space.sync().then(ok=>toast(ok?'同步完成':'未同步，请保留本机数据'))
     if(act==='move')return moveForm()
     if(act==='save-move')return saveMove()
-    if(act==='clear-cart'){basket.clear();render();return}
+    if(act==='clear-cart'){Drafts.put(cartId(),null);restoreCart();render();return}
     if(act==='checkout')return checkout()
-    if(act==='enter-store'){state.wbStore=el.dataset.name;closeDrawer();go('workbench');return}
+    if(act==='enter-store'){selectStore(el.dataset.name);closeDrawer();go('workbench');return}
     if(act==='open-brand')return startOnboarding()
     if (act === 'save-brand') { saveBrand(); return }
 
     if (act === 'export-table') { exportTable(el.dataset.name,el); return }
     if (act === 'detail-order') { detailOrder(Number(el.dataset.idx)); return }
+    if(act==='approve-revenue')return decideReport(+el.dataset.idx)
+    if(act==='edit-revenue'||act==='return-revenue'){
+      const r=D.revenueDays[+el.dataset.idx]
+      if(!r||!can('revenue'))return
+      closeDrawer()
+      if(act==='edit-revenue')return wbRevenueForm(r)
+      openModal('异议退回 · '+r.store+' · '+r.date,
+        '<label class="field"><span>退回原因（必填，门店可见）</span><textarea class="input" rows="4" id="returnReason"></textarea></label>',
+        '<button class="btn" data-act="close-modal">取消</button><button class="btn primary" data-act="confirm-return" data-idx="'+el.dataset.idx+'">确认退回</button>',r.revision)
+      return
+    }
+    if(act==='confirm-return')return decideReport(+el.dataset.idx,$('#returnReason').value)
     if (act === 'detail-revenue') { detailRevenue(Number(el.dataset.idx)); return }
     if (act === 'detail-inspection') { detailInspection(Number(el.dataset.idx)); return }
     if (act === 'detail-recon') { detailRecon(Number(el.dataset.idx)); return }
@@ -2181,6 +2238,10 @@
     if (act === 'dispatch') { dispatchModal(el.dataset.no); return }
     if(act==='confirm-dispatch')return assign(el.dataset.no)
     if (act === 'close-drawer') { closeDrawer(); return }
+    if(act==='discard-form'&&FORM_CTX){
+      if(confirm('确认放弃本机草稿？')){Drafts.put(FORM_CTX.id,null);Drafts.put(lastForm(),null);tryCloseModal()}
+      return
+    }
     if (act === 'close-modal') { tryCloseModal(); return }
     if (act === 'toggle') {
       el.classList.toggle('on')
@@ -2333,12 +2394,13 @@
     persist();render();toast('已确认收货')
   }
 
-  function wbRevenueForm() {
-    const st = wbCurrentStore()
+  let reportForm
+  function wbRevenueForm(record) {
+    const st = record?.store?{name:record.store}:wbCurrentStore()
     if (!st) { toast('请先新建门店'); return }
     const f = (label, id, ph, type) => '<label class="field"><span>' + label + '</span>' +
       '<input class="input" id="' + id + '" type="' + (type || 'text') + '" placeholder="' + (ph || '') + '"></label>'
-    openModal('门店报营收 · ' + st.name,
+    openModal((record?.store?'编辑营收日报 · ':'门店报营收 · ') + st.name,
       '<div class="form-grid">' +
       '<label class="field"><span>营业日期</span><input class="input" id="wr_date" type="date" value="' + todayStr(0) + '"></label>' +
       '<label class="field"><span>天气</span><select class="input" id="wr_weather"><option>晴</option><option>阴</option><option>雨</option><option>雪</option><option>其他</option></select></label>' +
@@ -2358,13 +2420,13 @@
       '<textarea class="input" id="wr_note" rows="3" style="width:100%;box-sizing:border-box"></textarea></label>',
       '<button class="btn" data-act="close-modal">取消</button>' +
       '<button class="btn primary" data-act="save-wb-revenue">提交日报</button>')
+    reportForm=ReportForm({d:D,store:st.name,prefix:'wr_',who:window.PRIVATE?.login||AUTH.label,toast,date:record?.date})
   }
 
   function saveWbRevenue() {
-    const st = wbCurrentStore()
-    const error=Ledger.submitReport(D,st.name,'wr_')
+    const error=reportForm.submit()
     if(error)return toast(error)
-    persist(); closeModal(); render()
+    persist();reportForm.done();closeModal();render()
     toast('已提交营收日报，总部可复核')
   }
 
@@ -2472,12 +2534,20 @@
     }
     $('#login').hidden=true
     $('.app').inert=false
+    state.wbStore=Drafts.get(['store',AUTH.role])||''
+    restoreCart()
     renderRoleSwitch()
     const page=location.hash.slice(1)
     state.page=Object.hasOwn(PAGES,page)&&can(PAGE_PERMS[page])?page:'dashboard'
     render()
     if(!D.org.name&&AUTH.role==='HQ_ADMIN')startOnboarding()
-    else if(readDraft()?.key&&MODULES[readDraft().key])openForm(readDraft().key,readDraft().idx)
+    else{
+      const last=Drafts.get(lastForm())
+      if(last&&MODULES[last.key]&&Drafts.get(last.id)){
+        const i=last.idx<0?-1:MODULES[last.key].list().findIndex((r,i)=>formId(last.key,i)[3]===last.id[3])
+        if(i>=0||last.idx<0)openForm(last.key,i)
+      }
+    }
   }
   $('#loginForm').onsubmit=async e=>{
     e.preventDefault()

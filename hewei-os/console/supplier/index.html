@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17352a">
 <title>供应商端 · 多多餐饮</title>
-<link rel="stylesheet" href="../assets/tokens.css?v=6.1">
-<link rel="stylesheet" href="../assets/mobile.css?v=6.1"></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=6.3">
+<link rel="stylesheet" href="../assets/mobile.css?v=6.3"></head>
 <body>
 <header>
   <div class="h-top">
@@ -29,21 +29,22 @@
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="../assets/config.js?v=6.1"></script>
-<script src="../assets/icons.js?v=6.1"></script>
-<script src="../assets/data.js?v=6.1"></script>
-<script src="../assets/api.js?v=6.1"></script>
-<script src="../assets/rules.js?v=6.1"></script>
-<script src="../assets/ledger.js?v=6.2"></script>
-<script src="../assets/sync.js?v=6.1"></script>
-<script src="../assets/h5.js?v=6.1"></script>
-<script src="../assets/field.js?v=6.1"></script>
+<script src="../assets/config.js?v=6.3"></script>
+<script src="../assets/icons.js?v=6.3"></script>
+<script src="../assets/data.js?v=6.3"></script>
+<script src="../assets/api.js?v=6.3"></script>
+<script src="../assets/rules.js?v=6.3"></script>
+<script src="../assets/ledger.js?v=6.3"></script>
+<script src="../assets/sync.js?v=6.3"></script>
+<script src="../assets/drafts.js?v=6.3"></script>
+<script src="../assets/h5.js?v=6.3"></script>
+<script src="../assets/field.js?v=6.3"></script>
 <script>
 (function () {
   var H = window.H5
   H.load()
   var tab = 'home'
-  var sup = localStorage.getItem('duoduo-supplier') || ''
+  var sup = Drafts.get('supplier') || ''
 
   function suppliers() {
     return (H.D && H.D.suppliers) ? H.D.suppliers : []
@@ -142,11 +143,6 @@
   }
 
   function bind() {
-    document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{
-      const order=H.D.orders[b.dataset.reject],reason=prompt('请填写拒单原因')
-      if(!reason?.trim()||order.status!=='待接单')return
-      order.reason=reason.trim();order.status='已拒单';delete order.statusText;H.save();render();H.toast('已拒单')
-    })
     document.querySelectorAll('[data-go]').forEach(function (b) {
       b.onclick = function () { tab = b.dataset.go; render(); window.scrollTo(0, 0) }
     })
@@ -178,7 +174,7 @@
 
   document.getElementById('supPick').onchange = function (e) {
     sup = e.target.value
-    localStorage.setItem('duoduo-supplier', sup)
+    Drafts.put('supplier',sup)
     render()
   }
   document.querySelectorAll('#tabs button').forEach(function (b) {

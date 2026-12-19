@@ -44,7 +44,7 @@ window.Ledger = (() => {
       avgGuest:guests?(net/guests).toFixed(2):'0.00',free,discount,refund,refundCount:counts.refundcnt,
       pay,takeout:{meituan:platform('tm'),taobao:platform('tb'),jd:platform('jd')},note:g('note'),photos}}
   }
-  function submitReport(d,store,prefix,photos=[]){
+  function submitReport(d,store,prefix,photos=[],edit){
     const input=k=>document.getElementById(prefix+k)
     const result=readReport(k=>input(k)?.value.trim()||'',store,photos)
     if(result.error){
@@ -65,20 +65,43 @@ window.Ledger = (() => {
       el.scrollIntoView({block:'center'})
       return title+' · '+result.error
     }
-    return report(d,result.record)
+    return report(d,result.record,edit)
   }
-  function report(d,r) {
+  const approved=r=>['已复核','已完成'].includes(r.status)
+  const pending=r=>['已提交','待复核'].includes(r.status)
+  function track(r,action,who,reason=''){
+    r.revision=id('R')
+    r.history=[...(r.history||[]),{action,who,reason,date:r.date,net:r.net??r.revenue,time:new Date().toLocaleString('zh-CN')}]
+  }
+  function review(d,r,who,reason=null){
+    if(!d.revenueDays.includes(r)||!pending(r))return '日报状态已变更，请刷新后核对'
+    if(Rules.locked(d,r.store,r.date))return '此月已结账，请先反结账'
+    if(reason!==null&&!reason.trim())return '请填写退回原因'
+    if(reason===null&&reportAmount(r.net??r.revenue)===null)return '请先编辑实收金额'
+    r.status=reason===null?'已复核':'已退回'
+    r.returnReason=reason?.trim()||''
+    track(r,r.status,who,r.returnReason)
+  }
+  function report(d,r,edit) {
     if(Rules.locked(d,r.store,r.date))return '此月已结账，无法补改日报'
     if([r.bills,r.guests].some(x=>x!=null&&(!Number.isInteger(+x)||x<0))||Object.values(r.pay||{}).some(x=>+x<0))return '请核对人数、单数及支付金额'
     const net=reportAmount(r.net)
     if(net===null)return '请填写有效的实收金额'
     r.net=r.revenue=net
-    const i=d.revenueDays.findIndex(x=>x.store===r.store&&x.date===r.date)
-    if(i>=0){
-      if(['已复核','已完成'].includes(d.revenueDays[i].status)) return '这天的日报已经复核，不能重复提交'
-      if(!confirm('该门店当天已有日报，确定用本次内容替换？')) return '已取消'
-      d.revenueDays.splice(i,1)
+    const old=d.revenueDays.find(x=>x.store===r.store&&x.date===(edit?.source||r.date))
+    if(old&&Rules.locked(d,old.store,old.date))return '原营业月份已结账，请先反结账'
+    if(old&&approved(old)&&!edit)return '这天的日报已经复核，请打开原日报更正'
+    if(edit?.target)r.date=edit.target
+    if(!r.date||Rules.locked(d,r.store,r.date))return '请核对营业日期和结账状态'
+    if(d.revenueDays.some(x=>x!==old&&x.store===r.store&&x.date===r.date))return '目标日期已有日报，不能覆盖，请先核对'
+    if(old){
+      if(!confirm(old.date+' 的日报将'+(r.date!==old.date?'更正为 '+r.date:'被更新')+'，重新复核后计入统计。确认提交？'))return '已取消'
+      r.history=old.history||[{action:old.status,date:old.date,net:old.net??old.revenue}]
+      if(old.date!==r.date)r.movedFrom=old.date
+      d.revenueDays.splice(d.revenueDays.indexOf(old),1)
     }
+    if(edit?.receipt)r.receipt=edit.receipt
+    track(r,old?'修改送审':'提交',edit?.who||'门店')
     const payments=Object.values(r.pay).reduce((s,v)=>s+cents(v),0)
     r.diff=payments ? ((payments-cents(r.net))/100).toFixed(2) : '未填'
     r.status='待复核'
@@ -127,6 +150,7 @@ window.Ledger = (() => {
   function daily(d) {
     const rows=new Map(), key=x=>JSON.stringify([x.store,x.date])
     for(const r of d.revenueDays){
+      if(!approved(r))continue
       if(!rows.has(key(r)))rows.set(key(r),{...r,net:num(r.net??r.revenue),guests:num(r.guests),bills:num(r.bills)})
     }
     for(const s of d.sales){
@@ -160,5 +184,5 @@ window.Ledger = (() => {
     })
     return d
   }
-  return {num,cents,day,id,validMoney,order,report,reportAmount,readReport,submitReport,move,receive,ready,stock,daily,demo}
+  return {num,cents,day,id,validMoney,order,report,review,approved,pending,reportAmount,readReport,submitReport,move,receive,ready,stock,daily,demo}
 })()

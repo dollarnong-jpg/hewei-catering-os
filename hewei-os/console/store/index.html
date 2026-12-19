@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17352a">
 <title>门店端 · 多多餐饮</title>
-<link rel="stylesheet" href="../assets/tokens.css?v=6.1">
-<link rel="stylesheet" href="../assets/mobile.css?v=6.1"></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=6.3">
+<link rel="stylesheet" href="../assets/mobile.css?v=6.3"></head>
 <body>
 <header>
   <div class="h-top">
@@ -33,15 +33,18 @@
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="操作详情"></div>
 
-<script src="../assets/config.js?v=6.1"></script>
-<script src="../assets/icons.js?v=6.1"></script>
-<script src="../assets/data.js?v=6.1"></script>
-<script src="../assets/api.js?v=6.1"></script>
-<script src="../assets/rules.js?v=6.1"></script>
-<script src="../assets/ledger.js?v=6.2"></script>
-<script src="../assets/sync.js?v=6.1"></script>
-<script src="../assets/h5.js?v=6.1"></script>
-<script src="../assets/field.js?v=6.1"></script>
+<script src="../assets/config.js?v=6.3"></script>
+<script src="../assets/icons.js?v=6.3"></script>
+<script src="../assets/data.js?v=6.3"></script>
+<script src="../assets/api.js?v=6.3"></script>
+<script src="../assets/rules.js?v=6.3"></script>
+<script src="../assets/ledger.js?v=6.3"></script>
+<script src="../assets/sync.js?v=6.3"></script>
+<script src="../assets/drafts.js?v=6.3"></script>
+<script src="../assets/receipt.js?v=6.3"></script>
+<script src="../assets/reports.js?v=6.3"></script>
+<script src="../assets/h5.js?v=6.3"></script>
+<script src="../assets/field.js?v=6.3"></script>
 <script>
 (function () {
   var D=H5.load()
@@ -53,7 +56,7 @@
   function save(){H5.save()}
 
   var qs = new URLSearchParams(location.search)
-  storeName = qs.get('store') || storeName || D.stores[0]?.name
+  storeName = qs.get('store') || Drafts.get('selected-store') || D.stores[0]?.name
 
   function currentStore() {
     return D.stores.filter(function (x) { return x.name === storeName })[0] || D.stores[0]
@@ -67,6 +70,7 @@
     var exps = D.expenses.filter(function (e) { return e.store === st.name && e.status === '待审批' })
     var week=revs.filter(r=>r.date>=today(6)&&r.date<=today(0)).reduce((a,r)=>a+Ledger.cents(r.net),0)/100
 
+    const waiting=D.revenueDays.filter(r=>r.store===st.name&&Ledger.pending(r))
     return '<div class="kpi3">' +
       '<div class="kpi"><div class="lb">今日实收</div><div class="vl">' + (todayRev ? todayRev.revenue : '—') + '<small>元</small></div></div>' +
       '<div class="kpi"><div class="lb">待收货</div><div class="vl">' + (pending.length+D.shipments.filter(x=>x.to===st.name&&x.status==='已发车').length) + '<small>单</small></div></div>' +
@@ -78,6 +82,8 @@
       '<button class="btn" data-expense="1">报费用</button>' +
       '<button class="btn" data-go="receive">去收货</button>' +
       '</div></div></div>' +
+      (waiting.length?'<div class="card"><h3>待复核日报 · '+waiting.length+' 条</h3><div class="bd">'+waiting.slice(0,3).map(r=>'<div class="row"><div class="grow">'+esc(r.date)+' · ¥'+fmt(num(r.net??r.revenue))+'</div><button class="btn sm" data-report="'+esc(r.date)+'">查看 / 编辑</button></div>').join('')+'</div></div>':'')+
+      D.revenueDays.filter(r=>r.store===st.name&&r.status==='已退回').map(r=>'<div class="card"><h3>日报退回 · '+esc(r.date)+'</h3><div class="bd">'+esc(r.returnReason)+'<button class="btn" data-report="'+esc(r.date)+'">修改并重新提交</button></div></div>').join('')+
       '<div class="card"><h3>最近营收</h3><div class="bd">' +
       (revs.length ? revs.slice(0, 5).map(function (r) {
         return '<div class="row"><div class="grow"><div class="t">' + r.date + '</div>' +
@@ -89,6 +95,7 @@
   }
 
   function orderTab() {
+    const st=currentStore()
     return '<div class="card"><h3>向供应商订货</h3><div class="bd">' +
       '<div class="field"><label>订货方案</label><select id="o_scheme"><option value="">请选择订货方案</option>'+D.schemes.filter(x=>x.status==='启用'&&(!x.store||x.store===st.name)).map(x=>'<option value="'+esc(x.no)+'">'+esc(x.name+' / '+x.supplier)+'</option>').join('')+'</select></div>'+
       '<div class="field"><label>品项</label><input id="o_item" placeholder="例如：腊味瓦煲饭原料"></div>' +
@@ -138,8 +145,11 @@
       return '<div class="field"><label>' + label + '</label>' +
         '<input id="' + id + '" type="text" inputmode="'+(type==='number'?'numeric':'decimal')+'" placeholder="' + (ph || '') + '"></div>'
     }
-    return '<div class="card"><h3>日报表汇总</h3><div class="bd">' +
+    return '<div class="card"><h3>营收日报</h3><div class="bd">' +
       '<div class="field"><label>营业日期</label><input id="r_date" type="date" value="' + today(0) + '"></div>' +
+      '<div class="receiptActions"><label class="btn primary">拍摄当日小票<input id="r_camera" type="file" accept="image/*" capture="environment"></label><label class="btn">从相册选择<input id="r_photo" type="file" accept="image/*"></label><button class="btn" data-field="fill">从收银记录带入</button></div>'+
+      '<div id="r_check" role="status"></div><div id="r_photo_preview"></div>'+
+      (!Space.sample&&!window.PRIVATE&&API.SUPABASE?'<small>共享测试库对访客开放，请勿提交真实小票或敏感信息。</small>':'')+
       '<div class="field"><label>天气</label><select id="r_weather"><option>晴</option><option>阴</option><option>雨</option><option>雪</option><option>其他</option></select></div>' +
       f('折前产品总收入', 'r_gross', '0.00') +
       f('产品实收营业额（必填）', 'r_net', '零营收可填 0') +
@@ -166,12 +176,9 @@
       f('淘宝外卖 · 单量', 'r_tb_orders', '0', 'number') + f('淘宝外卖 · 收入', 'r_tb_rev', '0.00') +
       f('京东外卖 · 单量', 'r_jd_orders', '0', 'number') + f('京东外卖 · 收入', 'r_jd_rev', '0.00') +
       '</div></div>' +
-      '<div class="card"><h3>备注与图片</h3><div class="bd">' +
+      '<div class="card"><h3>营业备注</h3><div class="bd">' +
       '<div class="field"><label>备注（影响营业额的因素、特殊事件、事故等）</label>' +
       '<textarea id="r_note" rows="3"></textarea></div>' +
-      '<div class="field"><label>上传图片（请上传报表、门店环境等）</label>' +
-      '<input id="r_photo" type="file" accept="image/*"></div>' +
-      '<div id="r_photo_preview"></div>' +
       '</div></div>' +
       '<button class="btn primary" id="r_submit">提交日报</button>' +
       '<div class="card"><h3>最近填报</h3><div class="bd">' + revenueList() + '</div></div>'
@@ -181,11 +188,12 @@
     var st = currentStore()
     var list = D.revenueDays.filter(function (r) { return r.store === st.name })
     if (!list.length) return '<div class="empty">还没有日报</div>'
+    list.sort((a,b)=>Number(b.status==='已退回')-Number(a.status==='已退回')||b.date.localeCompare(a.date))
     return list.slice(0, 8).map(function (r) {
       return '<div class="row"><div class="grow"><div class="t">' + r.date + '</div>' +
         '<div class="s">来客 ' + fmt(num(r.guests)) + ' 人</div></div>' +
         '<div style="text-align:right"><div style="font-weight:700">¥' + fmt(num(r.net ?? r.revenue)) + '</div>' +
-        '<span class="tag ' + (r.status === '待复核' ? 'warn' : 'ok') + '">' + esc(r.status) + '</span></div></div>'
+        '<span class="tag ' + (r.status==='已退回'?'danger':Ledger.pending(r)?'warn':'ok') + '">' + esc(r.status) + '</span></div><button class="btn sm" data-report="'+esc(r.date)+'">查看 / 编辑</button></div>'
     }).join('')
   }
 
@@ -221,7 +229,14 @@
     fieldExtras('store',tab,currentStore().name,render)
   }
 
+  let selectedDay
   function bind() {
+    document.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>{
+      selectedDay=b.dataset.report
+      tab='revenue'
+      render()
+      window.scrollTo(0,0)
+    })
     document.querySelectorAll('[data-arrive]').forEach(b=>b.onclick=()=>{
       const x=D.shipments[b.dataset.arrive]
       if(x.status!=='已发车')return
@@ -243,6 +258,7 @@
       }
     })
     var os = document.getElementById('o_submit')
+    const orderDraft=os&&Drafts.bind($('#view'),['order',currentStore().name])
     if(os)$('#o_scheme').onchange=()=>{
       const x=D.schemes.find(x=>x.no===$('#o_scheme').value)
       if(!x)return
@@ -256,34 +272,17 @@
       if (!item) return toast('请填写品项')
       const error=Ledger.order(D,currentStore().name,$('#o_sup').value,item,$('#o_qty').value,$('#o_unit').value,$('#o_amt').value,$('#o_scheme').value)
       if(error)return toast(error)
-      save(); toast('已提交，'+D.orders[0].status); render()
+      save(); orderDraft.done(); toast('已提交，'+D.orders[0].status); render()
     }
     var rs = document.getElementById('r_submit')
-    var ph = document.getElementById('r_photo')
-    if (ph) ph.onchange = function () {
-      var file = ph.files && ph.files[0]
-      if (!file) return
-      var reader = new FileReader()
-      reader.onload = function () {
-        var img = new Image()
-        img.onload = function () {
-          var w = img.width, h = img.height, max = 900
-          if (w > max) { h = Math.round(h * max / w); w = max }
-          var c = document.createElement('canvas')
-          c.width = w; c.height = h
-          c.getContext('2d').drawImage(img, 0, 0, w, h)
-          ph._data = c.toDataURL('image/jpeg', 0.7)
-          var pv = document.getElementById('r_photo_preview')
-          if (pv) pv.innerHTML = '<img src="' + ph._data + '" style="max-width:100%;border-radius:8px;margin-top:8px">'
-        }
-        img.src = reader.result
-      }
-      reader.readAsDataURL(file)
-    }
-    if (rs) rs.onclick = function () {
-      const error=Ledger.submitReport(D,currentStore().name,'r_',ph?._data?[ph._data]:[])
+    if(!rs)return
+    const report=ReportForm({d:D,store:currentStore().name,prefix:'r_',who:window.PRIVATE?.login||'门店',toast,date:selectedDay})
+    selectedDay=null
+    rs.onclick = function () {
+      const error=report.submit()
       if(error)return toast(error)
       try{save()}catch{return}
+      report.done()
       toast(Space.sample?'日报已提交，等待复核':'日报已保存，正在同步')
       tab = 'home'
       render()
@@ -298,6 +297,7 @@
       '<button class="btn primary" id="e_submit">提交申请</button>'
     $('#sheet').classList.add('show'); $('#mask').classList.add('show')
     $('#shClose').onclick = closeSheet
+    const draft=Drafts.bind($('#sheet'),['expense',currentStore().name])
     $('#e_submit').onclick = function () {
       var reason = document.getElementById('e_reason').value.trim()
       if (!reason) return toast('请填写事由')
@@ -310,7 +310,7 @@
         amount: document.getElementById('e_amt').value.trim() || '0.00',
         status: '待审批', who: '店长', time: today(0)
       })
-      save(); closeSheet(); toast('已提交，等总部审批'); render()
+      save(); draft.done(); closeSheet(); toast('已提交，等总部审批'); render()
     }
   }
   function closeSheet() { $('#sheet').classList.remove('show'); $('#mask').classList.remove('show') }
@@ -327,7 +327,7 @@
     $('#sheet').classList.add('show'); $('#mask').classList.add('show')
     $('#shClose2').onclick = closeSheet
     document.querySelectorAll('[data-pick]').forEach(function (r) {
-      r.onclick = function () { storeName = r.dataset.pick; closeSheet(); render() }
+      r.onclick = function () { storeName = r.dataset.pick; Drafts.put('selected-store',storeName); closeSheet(); render() }
     })
   }
 

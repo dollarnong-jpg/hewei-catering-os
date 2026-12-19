@@ -120,7 +120,7 @@ window.installImports=(ctx,actions,dialog,done,prepareRecord)=>{
   const formats={
     boms:['成本卡配方','成本卡编码,菜品,版本,物料,净用量,单位,净料率%,进价,门店','同卡多行，净料率按百分数填写。门店留空为集团版，导入后待审批。'],
     quotations:['供应商报价','询价单,供应商,报价','按未截止的询价单填报，报价为人民币元，日期为今天。'],
-    sales:['收银小票','营业日期,门店,小票号,支付方式,来客数,菜品,数量,行实收','同票多行，每行填该菜品实收小计。支持现金、微信、支付宝、美团团购、抖音团购、会员卡。只记外部已收款流水和理论用量，不扣本地储值和库存，已有日报时以日报为准。']
+    sales:['收银小票','营业日期,门店,小票号,支付方式,来客数,菜品,数量,行实收','同票多行，每行填该菜品实收小计。支持现金、微信、支付宝、美团团购、抖音团购、会员卡。只记外部已收款流水和理论用量，不扣本地储值和库存，已有复核通过的日报时以日报为准。']
   }
   const lookup=(items,v,props=['name','code','posId'])=>{
     const found=items.filter(x=>v&&props.some(k=>x[k]===v))
@@ -214,7 +214,7 @@ window.installImports=(ctx,actions,dialog,done,prepareRecord)=>{
         if(!confirm('只恢复自己导出的可信备份。确认替换当前本机空间？'))return
         downloadText('恢复前备份-'+day()+'.json',JSON.stringify(get()),'application/json')
         localStorage.setItem(Space.key,JSON.stringify({base:null,data:obj}))
-        localStorage.removeItem(Space.key+'-draft');location.reload()
+        Drafts.clearAll();localStorage.removeItem(Space.key+'-draft');location.reload()
       }catch(e){toast('恢复失败 '+e.message)}
     },'恢复本机数据')
   }
