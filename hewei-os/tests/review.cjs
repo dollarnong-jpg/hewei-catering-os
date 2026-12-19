@@ -29,7 +29,7 @@ async function run(engine){
   await s.fill('#r_date',day)
   assert.equal(await s.inputValue('#r_net'),'123.45')
   assert.equal(await s.getAttribute('#r_camera','capture'),'environment')
-  async function upload(blank){
+  async function upload(blank,wait=true){
     const src=await s.evaluate(blank=>{
       const c=document.createElement('canvas')
       c.width=820;c.height=720
@@ -40,6 +40,7 @@ async function run(engine){
       return c.toDataURL()
     },blank)
     await s.setInputFiles('#r_camera',{name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(src.split(',')[1],'base64')})
+    if(!wait)return
     await s.waitForFunction(()=>document.querySelector('#r_check').textContent&&!document.querySelector('#r_check').textContent.includes('正在'),null,{timeout:38000})
     return s.innerText('#r_check')
   }
@@ -92,6 +93,19 @@ async function run(engine){
   assert.equal((await reported())[0].net,99)
   assert.equal((await reported())[0].photos.length,1)
   console.log('report drafts, date correction, return, reopening and approval passed')
+  await open(s)
+  await s.fill('#r_date','2025-12-20')
+  await s.evaluate(()=>{Receipt.recognize=()=>new Promise(()=>{})})
+  await upload(false,false)
+  await s.waitForSelector('#r_check:text("首次加载")')
+  await s.fill('#r_net','61.25')
+  await s.click('#r_submit')
+  await s.waitForSelector('[data-tab=home].on')
+  const manual=await s.evaluate(()=>Space.read().data.revenueDays[0])
+  assert.equal(manual.net,61.25)
+  assert.equal(manual.photos.length,1)
+  assert.equal(manual.status,'待复核')
+  console.log('manual verification while OCR downloads passed')
   await s.click('[data-tab=order]')
   await s.fill('#o_item','物料草稿')
   await s.click('#switchStore')

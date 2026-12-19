@@ -109,7 +109,10 @@ window.ReportForm=({d,store,prefix,who,toast,date})=>{
       }
     }
     const msg=el('check')
-    if(msg)msg.textContent=busy?'正在本机检测清晰度并识别小票…':Receipt.check(receipt,target.value||day,el('net').value,d,store)
+    if(!msg)return
+    if(busy==='reading')msg.textContent='正在读取照片并检查清晰度…'
+    else if(busy==='recognizing')msg.textContent='清晰度初检通过，正在本机识别日期和金额。首次加载可能较慢，可以继续填写。'
+    else msg.textContent=Receipt.check(receipt,target.value||day,el('net').value,d,store)
   }
   async function capture(e){
     const file=e.target.files[0]
@@ -117,7 +120,7 @@ window.ReportForm=({d,store,prefix,who,toast,date})=>{
     e.target.value=''
     const token=++version
     const active=()=>token===version&&picker.isConnected
-    busy=true
+    busy='reading'
     picker.dataset.editing='1'
     preview()
     try{
@@ -125,6 +128,7 @@ window.ReportForm=({d,store,prefix,who,toast,date})=>{
       if(!active())return
       photos=[result.url]
       receipt={quality:result.quality}
+      if(!result.quality)busy='recognizing'
       save()
       if(!result.quality){
         const info=await Receipt.recognize(result.canvas)
@@ -140,10 +144,11 @@ window.ReportForm=({d,store,prefix,who,toast,date})=>{
   const previous=Drafts.get(last)
   open(date||(previous&&Drafts.get(draftKey(previous))?previous:picker.value))
   return {open,save,submit(){
-    if(busy)return '请等待照片检测完成'
+    if(busy==='reading')return '请等待照片读取完成'
     if(conflict)return '请先核对旧草稿与最新日报'
     if(target.value&&day!==target.value&&Drafts.get(draftKey(target.value)))return '目标日期已有未提交草稿，请先核对'
     if(!day||picker.value!==day)return '请先选择营业日期'
+    if(busy==='recognizing'&&!confirm('小票文字仍在识别中。已人工核对日期和金额，确认直接提交并保留照片吗？'))return '已保留草稿，继续识别中'
     return Ledger.submitReport(d,store,prefix,photos,{source:day,target:target.value,receipt,who})
   },done(){Drafts.done(draftKey(day))}}
 }

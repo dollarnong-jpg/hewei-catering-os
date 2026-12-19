@@ -49,7 +49,7 @@ window.Receipt=(()=>{
       totalOnly:!direct.test(s),uncertain:confidence<60||!s.trim()}
   }
   async function recognize(canvas){
-    let worker,timer
+    let worker,timer,expired=false
     try{
       const run=async()=>{
         if(!window.Tesseract)await new Promise((resolve,reject)=>{
@@ -59,16 +59,18 @@ window.Receipt=(()=>{
           script.onerror=reject
           document.head.append(script)
         })
+        if(expired)return {failed:true}
         worker=await Tesseract.createWorker('chi_sim',1,{
           workerPath:base+'worker.min.js',workerBlobURL:false,corePath:base+'tesseract-core-lstm.wasm.js',
           langPath:base,errorHandler:()=>{}
         })
+        if(expired){worker.terminate();return {failed:true}}
         const {data}=await worker.recognize(canvas)
         return parse(data.text,data.confidence)
       }
-      return await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(reject,30000)})])
+      return await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(reject,180000)})])
     }catch{return {failed:true}}
-    finally{clearTimeout(timer);worker?.terminate()}
+    finally{expired=true;clearTimeout(timer);worker?.terminate()}
   }
   function check(info,date,net,d,store){
     if(!info)return ''
